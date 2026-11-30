@@ -109,6 +109,7 @@ _DEATH_COLUMNS = (  # the table's own order, which each row unpacks
 _DEATH_EVENTS = ("favorite_dead", "favorite_killed", "king_dead", "king_killed")  # the log's deaths, which the register tells whole
 _DEATH_SLACK = 0.001  # a death at the save's instant: the game writes its time in doubles, the save its clock in floats
 _DIALOGUE_FLOOR = 750  # characters a dialogue holds at least, counted as its ✗ says — under it, a line or two, not a talk
+_DIGIT_RUNS = re.compile(r"(\d+)")  # a key cut into words and numbers, sorted as the JSON lint sorts: `female_2` before `female_10`
 _DOMINANT_AXIS = 0.4  # an axis under this share of the other drops out of the bearing: a heading mostly north reads N, not NE
 _ELDER_AGE_RATIO = 0.7  # WB `Actor.isPrettyOld`: an actor is « old » once age / lifespan exceeds this.
 _ELDER_MIN_AGE = 1  # and its other guard, which bites on a body so short-lived that its first year already spends the ratio
@@ -377,6 +378,12 @@ def _kept_since(actor: dict, field: str, kind: str) -> str | None:
     return world_date(since)
 
 
+# A record's keys in `_natural` order, cached by the keys as built: a whole output repeats a few hundred shapes, sorted once each.
+@cache
+def _key_order(keys: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(sorted(keys, key=_natural))
+
+
 # The kinds a name stands for in WB, told the way a refusal ends: the one kind whole, or how many and the first, the rest left to `entity_types`.
 def _kinds_by(kinds: list[str]) -> str:
     return f"`{kinds[0]}` by it" if len(kinds) == 1 else f"{len(kinds)} kinds by it (`{kinds[0]}`…)"
@@ -412,6 +419,11 @@ def _mtime(path: Path) -> float:
 # Whether a kind bears the name as whole segments of its id — `windmill` in `windmill_dwarf_0`, `tree` in `jungle_tree`, never `tow` in `watch_tower`.
 def _named_by(word: str, kind: str) -> bool:
     return f"_{word}_" in f"_{kind}_"
+
+
+# A record key as the repo's JSON lint orders it (`json/sort-keys`, natural and case-insensitive): `UFO` among the u's, `mass_2` before `mass_10`.
+def _natural(key: str) -> tuple:
+    return tuple(int(part) if index % 2 else part for index, part in enumerate(_DIGIT_RUNS.split(key.lower())))
 
 
 # The standout souls. `hungriest` skips a body with no gut, which carries no `nutrition_max` to fall short of; the combat stats share one pass, that being the cost.
@@ -1600,7 +1612,12 @@ def render(value: object, indent: int = 0, used: int = 0, key: str | None = None
         record = all(isinstance(k, str) and k.isidentifier() for k in value)  # Records sort; late keys move nothing. Data-keyed maps and ordered ones apart.
         # ids as keys sort on their value: `2` before `10`. Second, and skipped on a record: a key all digits is no identifier, so the two never both hold.
         numbered = not record and not ordered and all(isinstance(k, str) and k.lstrip("-").isdigit() for k in value)
-        items = sorted(value.items(), key=lambda kv: int(kv[0])) if numbered else sorted(value.items()) if record and not ordered else value.items()
+        if numbered:
+            items = sorted(value.items(), key=lambda kv: int(kv[0]))
+        elif record and not ordered:
+            items = [(k, value[k]) for k in _key_order(tuple(value))]
+        else:
+            items = value.items()
         if record and "year" in value:  # a yearly row heads with its year: sorted last, it sat above the next row's counts, and a grep read them as its own
             items = [("year", value["year"]), *(kv for kv in items if kv[0] != "year")]
         for k, v in items:

@@ -4,7 +4,8 @@ export default [
   ...angularStrict,
   {
     files: ['mods/*/mod.json'],
-    rules: { 'unicorn/filename-case': 'off', 'unicorn/name-replacements': 'off' }, // names the mod loader and the C# projects impose
+    // Names and key order the mod loader and the C# projects impose
+    rules: { 'json/sort-keys': 'off', 'unicorn/filename-case': 'off', 'unicorn/name-replacements': 'off' },
   },
   {
     files: ['**/*.mjs', '**/*.js'],

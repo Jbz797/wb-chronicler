@@ -1,10 +1,4 @@
 {
-  "UFO": {
-    "airborne": true,
-    "attack": "base_attack",
-    "ignore_tile_speed_multiplier": true,
-    "stats": { "armor": 5, "damage": 80, "health": 1000, "lifespan": 0, "mass": 5, "mass_2": 2500, "scale": 0.3, "size": 2, "speed": 20 }
-  },
   "acid_blob": {
     "attack": "jaws",
     "baby_form": true,
@@ -3012,6 +3006,12 @@
       "targets": 1
     },
     "taxonomy": { "class": "reptilia", "family": "emydidae", "genus": "trachemys", "kingdom": "animalia", "order": "testudines", "phylum": "chordata" }
+  },
+  "UFO": {
+    "airborne": true,
+    "attack": "base_attack",
+    "ignore_tile_speed_multiplier": true,
+    "stats": { "armor": 5, "damage": 80, "health": 1000, "lifespan": 0, "mass": 5, "mass_2": 2500, "scale": 0.3, "size": 2, "speed": 20 }
   },
   "unicorn": {
     "attack": "bite",

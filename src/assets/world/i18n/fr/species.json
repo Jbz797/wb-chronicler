@@ -1,5 +1,4 @@
 {
-  "UFO": "OVNI",
   "acid_blob": "Blob d'acide",
   "alien": "Extraterrestre",
   "alpaca": "Alpaga",
@@ -117,6 +116,7 @@
   "tumor_monster_animal": "Monstre tumoral",
   "tumor_monster_unit": "Monstre tumoral",
   "turtle": "Tortue",
+  "UFO": "OVNI",
   "unicorn": "Licorne",
   "white_mage": "Mage blanc",
   "wolf": "Loup",

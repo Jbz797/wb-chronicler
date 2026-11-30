@@ -1,5 +1,4 @@
 {
-  "UFO": "UFO",
   "acid_blob": "Acid Blob",
   "alien": "Alien",
   "alpaca": "Alpaca",
@@ -117,6 +116,7 @@
   "tumor_monster_animal": "Tumor Monster",
   "tumor_monster_unit": "Tumor Monster",
   "turtle": "Turtle",
+  "UFO": "UFO",
   "unicorn": "Unicorn",
   "white_mage": "White Mage",
   "wolf": "Wolf",
