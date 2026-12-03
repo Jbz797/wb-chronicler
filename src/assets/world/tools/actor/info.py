@@ -665,7 +665,7 @@ def _build_surroundings(actor: dict, ctx: dict, requested: str | None, lines: in
     sail = per_hour / _boat_per_hour()
     reach = limit / min(gait.cheapest, sail if ferried else 1.0) if gait else limit  # the farthest tile the cheapest pace brings within it
     kin: dict[int, str] = {}
-    ctx["best_friend"] = actor.get("best_friend_id")  # kept past the cut as kin is, yet filed by the walk: a friend is no kin, the Intimate never his by right
+    ctx["best_friend"] = actor.get("best_friend_id")  # kept past the cut as kin is, a bond as close: its own key, a friend being no blood
     blood, aid, lover = blood_ties(actor["id"], parents_by_body(ctx["actors_by_id"].values(), ctx["deaths"])), actor["id"], actor.get("lover")
     within: list[tuple] = []
     for other in ctx["actors_by_id"].values():
