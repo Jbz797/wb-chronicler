@@ -1,10 +1,10 @@
 # 🧰 Outils du chroniqueur
 
-<p class="metadata">Date de mise à jour : 15/11/26 17:09</p>
+<p class="metadata">Date de mise à jour : 03/12/26 11:43</p>
 
 Chaque outil : `python tools/<nom>/info.py [arg] [sections] [C<n>]`, sortie JSON ou un `✗` seul sur stderr, qui refuse l'appel ou dit qu'il n'y a rien (`no … in this world` est une réponse, pas une panne) ; une réponse partielle dit là, d'un `⚠`, ce qu'elle laisse, son JSON entier sur stdout, et une ligne `·` informe sans rien retirer ; citée en abrégé : `kingdom … metadata`.
 
-- **Un champ absent vaut rien** : un compte à 0, un drapeau faux, une liste ou un bloc vides se taisent, sauf où une glose dit le contraire ; absent, un compte vaut 0, ou 1 (`gen`, `level`, `past_chiefs`), `normal` (taxe) ; sauf sous `--roster … --with`, qui chasse du socle autant de champs qu'il en ajoute : omis, pas nuls.
+- **Un champ absent vaut rien** : un compte à 0, un drapeau faux, une liste ou un bloc vides se taisent, sauf où une glose dit le contraire ; absents, `gen`, `level`, `past_chiefs` valent 1, une taxe `normal` ; sauf sous `--roster … --with`, qui chasse du socle autant de champs qu'il en ajoute : omis, pas nuls.
 - **Ce que fixe un filtre** (`land:<id>`, un seul `type:`, `--actor`…) ne se répète pas : un champ absent y vaut le filtre.
 - **`sections`** : liste à virgules (`full` par défaut = toutes, sauf `geography` et `world … laws`, à nommer) ; un bloc nommé seul (section, `--to`, `--since`, tuile) sort nu, plusieurs gardent leur clé.
 - **Le suffixe `C<n>`** lit ce chapitre ; sans lui, le dernier ; `across C1-C9 <outil> …` pose la question à chacun.
@@ -31,7 +31,7 @@ Chaque outil : `python tools/<nom>/info.py [arg] [sections] [C<n>]`, sortie JSON
 | `war <id>`        | `attackers`, `defenders`, `metadata`                                                                                                   |
 | `world`           | `boats`, `cumulative`, `laws`, `leaders`, `metadata`, `plots`, `snapshot`                                                              |
 
-- **La carte** : `tools/map/show.py <x,y> [C<n>]` cerne la tuile sur la carte du chapitre ; `gloss map.--zoom` pour lire une côte.
+- **La carte** : `tools/map/show.py <x,y> [C<n>]` cerne la tuile sur la carte du chapitre.
 - **Une liste** : `--roster`, une ligne par corps (`actor`), couronne (`kingdom`) ou lignée (`subspecies`) ; les morts d'une cité : `actor --roster --since C<n> --filter died,city:<id>`.
 
 ## Gloses :
