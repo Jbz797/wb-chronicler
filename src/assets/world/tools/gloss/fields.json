@@ -20,7 +20,7 @@
   "actor.metadata.adult_on": "La date où l'âge fera du corps un adulte : sa santé et ses dégâts entiers, une cité qu'il peut fonder ; tue une fois atteinte.",
   "actor.metadata.age_overgrowth": "Ce que `age` ajoute aux années vécues ici, tu à 1 chez un né ici : un migrant appelé par le feu arrive grand (`wiki:World_Laws`), un clone, un paradoxe.",
   "actor.metadata.beside_building": "Dehors, aux abords du bâtiment nommé (sa tuile ou une voisine), sans y être entré ; de deux, le plus proche.",
-  "actor.metadata.breeding_barred": "Pourquoi ce corps ne peut enfanter, sa lignée le pouvant : `age`, `hunger` (son ventre, sous 50), `pregnant`, `afterglow`, `infertile`, `children` (vivants/plafond).",
+  "actor.metadata.breeding_barred": "Pourquoi il ne peut enfanter, sa lignée le pouvant : `age`, `hunger` (ventre < 50), `pregnant`, `afterglow`, `infertile`, `children` (vivants/plafond, dès l'égal).",
   "actor.metadata.breeds_on": "La date où l'âge ouvrira au corps la reproduction.",
   "actor.metadata.can_reproduce": "Le corps seul : un couple veut aussi son amant (`actor … companions`, `subspecies … species`) ; sinon `breeding_barred` dit pourquoi, ou sa lignée n'enfante pas.",
   "actor.metadata.city_since": "Le mois où le corps est entré dans sa cité ; `army_since`, dans son armée. Les colons d'une fondation : `--roster --filter city:<id> --since` au chapitre d'après.",
