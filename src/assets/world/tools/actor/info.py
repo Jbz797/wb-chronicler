@@ -159,7 +159,7 @@ _KIN_GROUPS = {  # each tie `blood_ties` names, by the list `kin` gives it
 }
 
 _LIMIT = 10  # the lines each circle of `surroundings` gives unless `--limit` says otherwise, the nearest — its kin besides
-_LISTED_GOALS = 5  # the nearest `--to cities` and `--to lands` list, a last place shared told whole: one more is its own `--to city:<id>`, `land:<id>`
+_LISTED_GOALS = 5  # the nearest `--to cities` and `--to lands` list unless `--limit` says otherwise, a last place shared told whole
 _LITTER_STATS = frozenset({"birth_rate", "offspring"})  # a litter's size and cap, as WB names them: read on the bearer alone
 _NAMED_SECTIONS = tuple(sorted((*_ALL_SECTIONS, "died")))  # what a call may name: `died` a dead body's alone, never in `full`
 _NEAR_REACH = 32  # tiles past which no tile can be a chunk from the body's own: a place farther off is never weighed as close
@@ -1145,13 +1145,15 @@ def _nearest_body(actor: dict, ctx: dict) -> dict | None:
     return {"asset_id": other.get("asset_id"), "crow_tiles": round(crow), "dir": bearing(dx, dy), "id": other["id"], "name": other.get("name")}
 
 
-# The nearest goals of a sorted list, a last place shared told whole, and how many lie farther: the rest is each goal's own `--to`.
-def _nearest_listed(rows: list[dict], told: Callable[[dict], tuple]) -> tuple[list[dict], int]:
-    if len(rows) <= _LISTED_GOALS:
-        return rows, 0
-    last = told(rows[_LISTED_GOALS - 1])
-    shown = [row for at, row in enumerate(rows) if at < _LISTED_GOALS or told(row) == last]
-    return shown, len(rows) - len(shown)
+# The `limit` nearest goals of a sorted list, a last place shared told whole — the cut said beside it, as a roll's.
+def _nearest_listed(rows: list[dict], told: Callable[[dict], tuple], limit: int | None, noun: str) -> list[dict]:
+    if limit is None or len(rows) <= limit:
+        return rows
+    last = told(rows[limit - 1])
+    shown = [row for at, row in enumerate(rows) if at < limit or told(row) == last]
+    if len(shown) < len(rows):
+        print(f"⚠ {len(rows)} {noun} reached, the {len(shown)} nearest — `--limit all` for every one", file=sys.stderr)
+    return shown
 
 
 # Where a body off every counted land stands, an islet told by its ground or the water — the grid decoded for its row alone, for the lines that need it.
@@ -1212,15 +1214,15 @@ def _places_at(actor: dict, ctx: dict) -> dict:
     return {**({"near_places": sorted(set(near))} if near else {}), **({"place": on} if (on := index.at(ax, ay)) else {})}
 
 
-# Every town the body can reach, the nearest first: `_LISTED_GOALS` of them listed, the rest counted.
-def _reachable_cities(actor: dict, ctx: dict) -> dict:
+# Every town the body can reach, the nearest first: `limit` of them listed.
+def _reachable_cities(actor: dict, ctx: dict, limit: int | None) -> dict:
     rows = _city_rows(actor, ctx, cities := ctx["cities_by_id"].values())
-    shown, farther = _nearest_listed(rows, _city_told)
-    return {"farther": farther or None, "reachable": shown or None, "unreachable": sum(city_centre(city) is not None for city in cities) - len(rows) or None}
+    shown = _nearest_listed(rows, _city_told, limit, "cities")
+    return {"reachable": shown or None, "unreachable": sum(city_centre(city) is not None for city in cities) - len(rows) or None}
 
 
-# Every land the body can gain, the nearest first, each by its cheapest shore as `--to land:<id>` lands it: its heading, time and swim — the rest counted.
-def _reachable_lands(actor: dict, ctx: dict) -> dict:
+# Every land the body can gain, the nearest first, each by its cheapest shore as `--to land:<id>` lands it: its heading, time and swim — `limit` of them listed.
+def _reachable_lands(actor: dict, ctx: dict, limit: int | None) -> dict:
     (cx, cy), island_of, per_hour = actor_xy(actor), ctx["island_lookup"](), _per_hour(actor, ctx)
     home, barred = island_of.get((cx, cy)), ctx["walk_map"]().barred
     shores: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)  # every land's rim in one sweep of the edges, as `_shore` reads one
@@ -1232,8 +1234,7 @@ def _reachable_lands(actor: dict, ctx: dict) -> dict:
         for land, rim in shores.items():
             to = _heading(cx, cy, *min(rim, key=lambda t: (t[0] - cx) ** 2 + (t[1] - cy) ** 2), "landing", {})
             rows.append({"dir": to["dir"], "island_id": land, **_trip_time(per_hour, to["crow_tiles"])})
-        shown, farther = _nearest_listed(sorted(rows, key=lambda row: (*_told_time(row), row["island_id"])), _told_time)
-        return {"farther": farther or None, "reachable": shown or None}
+        return {"reachable": _nearest_listed(sorted(rows, key=lambda row: (*_told_time(row), row["island_id"])), _told_time, limit, "lands") or None}
     walk_map = ctx["walk_map"]()
     land_of = {y * walk_map.width + x: land for land, rim in shores.items() for x, y in rim}
     ways = walk_ways(walk_map, gait, cx, cy, land_of)  # one settling for every land: a walk apiece would cross the world once a land
@@ -1243,9 +1244,9 @@ def _reachable_lands(actor: dict, ctx: dict) -> dict:
         rows.append({"dir": bearing(tile % walk_map.width - cx, tile // walk_map.width - cy), "island_id": land, **_way_times(way, per_hour, "swim")})
     # By the time as told, days counting a march's halts: the way's raw cost would file a long swim after a longer walk.
     rows.sort(key=lambda row: (*_told_time(row), row["island_id"]))
-    shown, farther = _nearest_listed(rows, _told_time)
+    shown = _nearest_listed(rows, _told_time, limit, "lands")
     lands = sum(land != home for land in ctx["island_sizes"]())  # a land rimmed by rock alone has no shore, and counts as out of reach
-    return {"farther": farther or None, "reachable": shown or None, "unreachable": lands - len(ways) or None}
+    return {"reachable": shown or None, "unreachable": lands - len(ways) or None}
 
 
 # A relative by its ref and sex, the word a tale needs (son, sister); dead, when and by whose hand, off the register — `gone` alone where it never saw it fall.
@@ -1432,7 +1433,7 @@ def _take_age_at(argv: list[str]) -> tuple[tuple[str, float, float] | None, list
     return date_span(" ".join(words[:taken])), argv[:at] + argv[at + 1 + taken :]
 
 
-# `--limit n|all` taken out of the call, the rest left positional: `surroundings`'s lines per circle — `None` unasked, 0 for every one.
+# `--limit n|all` taken out of the call, the rest left positional: `surroundings`'s lines per circle, the goals of `--to cities`, `lands` — 0 for every one.
 def _take_limit(argv: list[str]) -> tuple[int | None, list[str]]:
     if "--limit" not in argv:
         return None, argv
@@ -1574,17 +1575,17 @@ def _told_time(row: dict) -> tuple[int, float]:
 
 
 # One `--to` answered: the walk, the same goal in the chapter `--since` names — `None` where its refusal was told.
-def _trip(actor: dict, aim: tuple, ctx: dict, then: dict | None, then_ctx: dict, since: str | None) -> dict | None:
+def _trip(actor: dict, aim: tuple, ctx: dict, then: dict | None, then_ctx: dict, since: str | None, listed: int | None) -> dict | None:
     target, aims, mark, about, whom, each, told = aim
     if target == "cities":
-        return _reachable_cities(actor, ctx)
+        return _reachable_cities(actor, ctx, listed)
     if isinstance(target, str) and (ref := id_ref(target)) and ref[0] == "kingdom":  # the crown's nearest town, a row as `cities` gives it: the crown's circle
         if not (rows := _city_rows(actor, ctx, _crown_towns(kingdom_id := ref[1], ctx))):
             print(f"✗ no town of {whom} within reach — `circle`: far", file=sys.stderr)
             return None
         return {"kingdom": entity_ref(kingdom_id, ctx["kingdoms_by_id"]), **rows[0]}
     if target == "lands":
-        return _reachable_lands(actor, ctx)
+        return _reachable_lands(actor, ctx, listed)
     trip: dict | None = None
     if aims:
         try:
@@ -1817,10 +1818,11 @@ def main(argv: list[str]) -> int:
     if age_at is not None and (requested or targets or since):  # answers alone, as a `--to` does
         print("✗ `--age-at` answers alone — its sections, `--to` or `--since`, a call of their own", file=sys.stderr)
         return 2
-    if asked_limit is not None and "surroundings" not in (requested or "").split(","):  # `full` counts the circles: the section named lists them
-        print("✗ `--limit` cuts `surroundings`: name it", file=sys.stderr)
+    if asked_limit is not None and "surroundings" not in (requested or "").split(",") and not {"cities", "lands"} & {*targets}:  # `full` counts the circles
+        print("✗ `--limit` cuts `surroundings`, `--to cities` or `--to lands`: name one", file=sys.stderr)
         return 2
     limit = _LIMIT if asked_limit is None else asked_limit or None  # `all` read as 0: every line
+    listed = _LISTED_GOALS if asked_limit is None else asked_limit or None  # what `--to cities` and `lands` list, the same `--limit`
     save = load_save(save_path)
     ctx = _build_context(save, save_path)
     actor = ctx["actors_by_id"].get(actor_id)
@@ -1894,7 +1896,7 @@ def main(argv: list[str]) -> int:
         out["victims"] = _victims(actor_id, ctx, requested)
     if since and not targets:  # beside a `--to`, it dates the trip's `then` alone: the body's own changes are a call of their own
         out["since"] = _build_since(actor, then, ctx, save, then_ctx, then_save)
-    trips = {words: aim and _trip(actor, aim, ctx, then, then_ctx, since) for words, aim in aimed.items()}
+    trips = {words: aim and _trip(actor, aim, ctx, then, then_ctx, since, listed) for words, aim in aimed.items()}
     favorite = next((body["id"] for body in ctx["actors_by_id"].values() if body.get("favorite") is True), None) if trips else None  # sought for a trip alone
     foreign = favorite not in (None, actor_id)  # a circle reads from the favourite alone: off another body, it would file nothing the chronicle keeps
     if foreign:

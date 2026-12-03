@@ -426,12 +426,13 @@ def _build_roster(
         figures = sorted({*_TOP_MEASURES, *_RANKED_KEPT, *(field for field in seen if field not in _KEPT_FIELDS)})
         raise ValueError(refused("--rank", [top], figures, "`gloss actor.roster.--rank`, `actor <id> stats`, `actor:<id>` or `x,y`"))
     gone, mourned = [], False  # `mourned`: the dead searched, found or not — `_DEAD_ONLY` asked of them even where none died
+    driven: set[str] = set()  # what the lines gave up for the fields asked or a part, living and dead alike
 
     if earlier is not None and was is not None and not (settle or barred) and "died" in told_parts:  # the dead found nothing
         mourned = True
         standing = partial(stands_on, island_of=island_of, grid=grid, names=save["tileMap"])  # where each died, on today's map
         sifted = belonged if war_id is None else _belongs(earlier, [tie for tie in entities if tie[0] != "war"], fallen)
-        gone = _gone_since(save, earlier, later, kinds, trait, asked, sapient, bred, sifted, stage, standing, fields, born)
+        gone = _gone_since(save, earlier, later, kinds, trait, asked, sapient, bred, sifted, stage, standing, fields, born, driven)
         if gone and (unborne := [field for field in fields if field not in _GONE_FIELDS]):  # a stale save's figure would read as the dead's: said, not dropped
             told = ", ".join(f"`{field}`" for field in unborne)
             print(f"⚠ {told}: none on a `died` line — the dead take {', '.join(f'`{field}`' for field in _GONE_FIELDS)} alone", file=sys.stderr)
@@ -492,7 +493,7 @@ def _build_roster(
         # What a part put there stays, and what tells it: the land a mover reached, the town a leaver went to — a land is one field, islet or not
         kept = {*change, *(["island_id"] if "was_on" in change else []), *(["city"] if "part" in change else [])}
         gives = [told for key in _DISPLACED if key not in kept for told in told_as.get(key, (key,)) if row.get(told) is not None]
-        return make_room(row, added, gives, owed=driving)
+        return make_room(row, added, gives, owed=driving, driven=driven)
 
     lines: list[tuple[tuple, object, dict]] = []
     for actor, here, change, figure in bodies:
@@ -517,7 +518,12 @@ def _build_roster(
     living = bool(told_parts - {"died", "left"})  # who stood still or only grew is a living part's tally: beside the dead alone it would read as theirs
     unseen = [f"{still} stood still" if still else "", f"{aged} only grew (`--filter grew`)" if aged else ""] if living else []
     by = f"nearest the {'body' if near[1] is not None else 'tile'}" if near else "as they fell" if top == "died" else f"by {top}" if top else BY_ID
-    return roll(lines, limit, "bodies", by, [f"{unranked} with no {top}" if unranked else "", *unseen])
+    return roll(lines, limit, "bodies", by, [f"{unranked} with no {top}" if unranked else "", *unseen, drove_off(driven)])
+
+
+# The fields the lines gave up for those asked or a `--since` part, said beside the roll: a socle field asked in `--with` stays — empty where none went.
+def drove_off(driven: Collection[str]) -> str:
+    return f"{', '.join(f'`{key}`' for key in sorted(driven))} driven off lines to keep them short — name one in `--with` to keep it" if driven else ""
 
 
 # The kings dead since `then`, by body, with the realm each reigned over: the log tells a king's fall, its murder naming the killer — the register, then, the body.
@@ -578,6 +584,7 @@ def _gone_since(
     standing: Callable[[dict], int | str],
     fields: list[str],
     born: tuple[str, float, float] | None,
+    driven: set[str],
 ) -> list[dict]:
     deaths, since = kept_deaths(save), float((then.get("mapStats") or {}).get("world_time") or 0)
     last = {actor["id"]: actor for reading in (then, *later[:-1]) for actor in reading.get("actors_data") or []}  # as the latest save before its death knew it
@@ -636,7 +643,8 @@ def _gone_since(
         }
         socle = row | {key: kept[key] for key in _DEAD_SOCLE}
         gives = [key for key in _DISPLACED if key in _DEAD_SOCLE and kept[key] is not None]  # its name, then its kind: its sex stays
-        rows.append(make_room(socle, {field: kept[field] for field in fields if field in kept and field not in _DEAD_SOCLE}, gives, owed=driving))
+        owed = max(driving - (kept["name"] is None), 0)  # a nameless one's room already made: it keeps its kind, its line no longer than a named one's
+        rows.append(make_room(socle, {field: kept[field] for field in fields if field in kept and field not in _DEAD_SOCLE}, gives, owed=owed, driven=driven))
     return sorted(rows, key=lambda row: row["id"])
 
 
@@ -689,9 +697,11 @@ def _land_told(land: int | str) -> str:
 
 
 # A line widened by `added`: one field of `gives_way` driven off per new field, or `owed` where the caller counts them — never more, every line alike.
-def make_room(row: dict, added: dict, gives_way: Sequence[str], owed: int | None = None) -> dict:
+def make_room(row: dict, added: dict, gives_way: Sequence[str], owed: int | None = None, driven: set[str] | None = None) -> dict:
     owed = len([key for key in added if key not in row]) if owed is None else owed
     gone = [key for key in gives_way if row.get(key) is not None and key not in added][:owed]
+    if driven is not None:  # gathered for `drove_off`, the roll's note
+        driven.update(gone)
     return {key: value for key, value in row.items() if key not in gone} | added
 
 

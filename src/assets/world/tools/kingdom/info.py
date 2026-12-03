@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "lib"))
 
-from roster import BY_ID, LIMIT, MAX_FIELDS, make_room, refused, roll, roster_call
+from roster import BY_ID, LIMIT, MAX_FIELDS, drove_off, make_room, refused, roll, roster_call
 
 from actor_stats import build_actor_stats_context, compute_actor_stats, crown_max_cities, is_baby, meta_ratios, settlement_pop
 from islands import compute_islands_cached
@@ -314,7 +314,7 @@ def _build_leaders(kingdom: dict, ctx: dict) -> dict:
 
 # `--roster`: every standing crown as one line of its `metadata` and its people's count, by id or by `rank` — the fields `--with` adds alone on the line.
 def _build_roster(save: dict, ctx: dict, sheets: dict[int, dict], getters: dict, rank: str | None, fields: list[str], limit: int | None) -> list[dict]:
-    lines = []
+    lines, driven = [], set()
     for kingdom in save.get("kingdoms") or []:
         sheet = sheets[kingdom["id"]]
         row = {field: sheet.get(field) for field in _LINE_FIELDS} | {"pop": len(ctx["actors_by_kingdom"].get(kingdom["id"], ())) or None}
@@ -324,7 +324,7 @@ def _build_roster(save: dict, ctx: dict, sheets: dict[int, dict], getters: dict,
             value = getters[field](kingdom) if field in getters else sheet.get(field)
             return round(value, 2) if isinstance(value, float) else value
 
-        line = make_room(row, {field: read(field) for field in fields}, _GIVES_WAY)
+        line = make_room(row, {field: read(field) for field in fields}, _GIVES_WAY, driven=driven)
         if not rank:
             lines.append((kingdom["id"], kingdom["id"], line))
             continue
@@ -332,7 +332,7 @@ def _build_roster(save: dict, ctx: dict, sheets: dict[int, dict], getters: dict,
         figure = value if isinstance(value := read(rank), int | float) else 0  # a figure, as the call's check holds every field ranked to be
         order = (figure or math.inf) if rank == _SCORE else -figure
         lines.append(((order, kingdom["id"]), order, line))
-    return roll(lines, limit, "crowns", f"by {rank}" if rank else BY_ID)
+    return roll(lines, limit, "crowns", f"by {rank}" if rank else BY_ID, [drove_off(driven)])
 
 
 # The kingdom's identity card: WB's own lifetime counters (`total_deaths`/`total_kills`/`renown`) alongside the stocks and holdings tallied in `_build_context`.
