@@ -27,6 +27,11 @@
           text-align: justify;
         }
 
+        // A line that announces a list leads into it: the typography's 1em below a paragraph would set the list apart from what introduces it.
+        p:has(+ ul) {
+          margin-bottom: 0.25em;
+        }
+
         // EB Garamond's `◦` sits above the lowercase middle, and `::marker` takes no offset: a smaller glyph on the same baseline brings its centre down to it.
         ul > li::marker {
           font-size: 0.8em;
