@@ -198,6 +198,7 @@ _WALK_IN_TYPES = frozenset(  # WB lets nobody in, a tale walks in: `_heart_of`
 )
 
 _WATER_ARG = re.compile(r"(lake|river|sea)(?::(\d+))?")  # a water as `geography … waters` ids it, `lake:4`, or its family, `lake`: a `--filter` word, a `--to` end
+_WINNER_SIDE = {1: "main_attacker", 2: "main_defender"}  # WB `War.winner`: the side that won, whose lead is the crown credited
 
 _books_memo: list = [None, None]  # `books_held`'s one slot: (save, result). Module state rather than `@cache` — a save dict is unhashable.
 _captains_memo: list = [None, None]  # `captain_ids`'s one slot: (save, captain ids). Same reason as `_books_memo`, and the same single-save lifetime.
@@ -540,9 +541,26 @@ def _tiled(value: object) -> object:
     return {**{key: v for key, v in tiled.items() if key not in ("x", "y")}, "at": tile_text(x, y)}
 
 
+# The wars a save holds that ended with a winner: war id => the winning crown and when it ended.
+def _wars_won_in(save: dict) -> dict[int, tuple[int, float]]:
+    won = {}
+    for war in save.get("wars") or []:
+        side = _WINNER_SIDE.get(war.get("winner"))
+        if side and (crown := war.get(side)) is not None and war.get("died_time"):
+            won[war["id"]] = (crown, float(war["died_time"]))
+    return won
+
+
 # Whether a tile, by its offset from the building's own along one axis, lies off the ring of its ground — a span under three having none, its middle instead.
 def _within_walls(offset: int, low: int, high: int) -> bool:
     return -low < offset < high if low + high >= 2 else abs(offset - (high - low) / 2) <= 0.5
+
+
+# Every war any chapter save held that ended with a winner: WB keeps 20 wars and drops the oldest ended ones, so a save alone forgets old victories.
+@cache
+def _won_wars() -> dict[int, tuple[int, float]]:
+    saves = [path for n in range(1, latest_chapter() + 1) if (path := SAVES_DIR / f"C{n}" / "map.wbox").exists()]
+    return pickle_cached("won_wars", saves[-1], lambda: {war: won for path in saves for war, won in _wars_won_in(load_save(path)).items()}) if saves else {}
 
 
 # Orphan slots go — a chapter's save never changes, where the live one mints a fresh key at every in-game save. `_CACHE_KEEP` then caps what survives, newest first.
@@ -1246,13 +1264,8 @@ def kingdom_score_dimensions(save: dict) -> dict[str, dict]:
                 if resource.get("id") == "gold":
                     gold[kid] += resource.get("amount", 0)
 
-    wars_won: Counter = Counter()
-
-    for war in save.get("wars") or []:
-        if (winner := war.get("winner")) == 1:
-            wars_won[war.get("main_attacker")] += 1
-        elif winner == 2:
-            wars_won[war.get("main_defender")] += 1
+    now = float(save["mapStats"].get("world_time") or 0)  # the chapters' wars as this save would have known them: none ended after it
+    wars_won = Counter(crown for crown, ended in (_won_wars() | _wars_won_in(save)).values() if ended <= now)
 
     kingdom_of_city = {c["id"]: c.get("kingdomID") for c in cities}  # a crown shelves nothing itself: a book reaches it through the town that holds it
     traits = {coll: {x["id"]: len(x.get("saved_traits") or []) for x in save.get(coll) or []} for coll in ("cultures", "languages", "religions")}
