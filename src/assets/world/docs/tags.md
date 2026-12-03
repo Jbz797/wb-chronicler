@@ -1,34 +1,34 @@
 # 📌 Vocabulaire des tags
 
-<p class="metadata">Date de mise à jour : 15/11/26 17:23</p>
+<p class="metadata">Date de mise à jour : 03/12/26 11:36</p>
 
 ## Balises du récit
 
 Les accents graves n'appartiennent qu'à ce tableau.
 
-| Catégorie           | Style markdown                            |
-| ------------------- | ----------------------------------------- |
-| Agglomération       | `[c id Nom]`                              |
-| Alliance            | `[i id Nom]`                              |
-| Bateau              | `[o id Nom]`                              |
-| Clan                | `[l id Nom]`                              |
-| Culture             | `[t id Nom]`                              |
-| Devise              | `*italique*`                              |
-| Équipement          | `[g asset_id Nom]` (`asset_id` de `gear`) |
-| Ère du monde        | `*italique*`                              |
-| Espèce              | `[s asset_id Nom]`                        |
-| Famille             | `[f id Nom]`                              |
-| Guerre              | `[w id Nom]`                              |
-| Langue              | `[a id Nom]`                              |
-| Lieu géographique   | `***gras italique***`                     |
-| Livre               | `[b id Nom]`                              |
-| Monde               | `**MAJUSCULE GRAS**`                      |
-| Personnage          | `[p id Nom]`                              |
-| Religion            | `[e id Nom]`                              |
-| Ressource / minerai | `[r resource_id Nom]`                     |
-| Royaume             | `[k id Nom]`                              |
-| Sous-espèce         | `[u id Nom]`                              |
-| Surnom              | `*italique*`                              |
+| Catégorie         | Style markdown                            |
+| ----------------- | ----------------------------------------- |
+| Agglomération     | `[c id Nom]`                              |
+| Alliance          | `[i id Nom]`                              |
+| Bateau            | `[o id Nom]`                              |
+| Clan              | `[l id Nom]`                              |
+| Culture           | `[t id Nom]`                              |
+| Devise            | `*italique*`                              |
+| Équipement        | `[g asset_id Nom]` (`asset_id` de `gear`) |
+| Ère du monde      | `*italique*`                              |
+| Espèce            | `[s asset_id Nom]`                        |
+| Famille           | `[f id Nom]`                              |
+| Guerre            | `[w id Nom]`                              |
+| Langue            | `[a id Nom]`                              |
+| Lieu géographique | `***gras italique***`                     |
+| Livre             | `[b id Nom]`                              |
+| Monde             | `**MAJUSCULE GRAS**`                      |
+| Personnage        | `[p id Nom]`                              |
+| Religion          | `[e id Nom]`                              |
+| Ressource         | `[r resource_id Nom]`                     |
+| Royaume           | `[k id Nom]`                              |
+| Sous-espèce       | `[u id Nom]`                              |
+| Surnom            | `*italique*`                              |
 
 ## Tags de chapitre
 
