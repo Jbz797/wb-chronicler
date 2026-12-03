@@ -14,7 +14,7 @@
   "actor.died.age_overgrowth": "Les années qu'il avait en paraissant, comme `metadata.age_overgrowth` ; `unknown` : paru sans parents et jamais vu vivant, son `born` date sa venue, sans `age`.",
   "actor.died.city": "Sa cité, telle que la tenait la dernière save de chapitre qui l'a vu vivant ; nommée comme aujourd'hui, ou comme alors si elle n'est plus.",
   "actor.died.sex": "Son sexe au registre : `male`, `female`, `none` sans sexe ; absent, il est inconnu, jamais `none`.",
-  "actor.died.zone_of": "La cité dont la zone portait la tuile de sa mort, à la première save d'après, à quelques mois près ; absent en terre sauvage. Sa cité à lui : `city`.",
+  "actor.died.zone_of": "La cité dont la zone portait la tuile de sa mort à la save d'après ; à celle d'avant : `tiles <at> owner C<n-1>` ; absent en terre sauvage. Sa cité à lui : `city`.",
   "actor.kin": "Le sang jusqu'aux `cousins`, chacun sous son lien le plus proche (`half_siblings` : un seul parent commun), avec `sex` ; un mort `gone`, `date`, `killed_by`.",
   "actor.kin.parents": "Le père : l'amant de la mère à la naissance (`wiki:Reproduction`) ; adoptif si leur couple (`lover_since`) est plus jeune que la grossesse (`maturation_months`).",
   "actor.metadata.adult_on": "La date où l'âge fera du corps un adulte : sa santé et ses dégâts entiers, une cité qu'il peut fonder ; tue une fois atteinte.",
