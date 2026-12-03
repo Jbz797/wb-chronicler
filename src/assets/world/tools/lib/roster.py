@@ -637,9 +637,11 @@ def _gone_since(
     return sorted(rows, key=lambda row: row["id"])
 
 
-# The words a mistyped one is closest to, offered after a refusal: ` (`teen`?)`, nothing where none comes near.
+# The words a mistyped one is nearest, offered after a refusal (` (`teen`?)`): a whole part of a longer one first, which spelling misses (`stage`).
 def _guessed(word: str, known: Sequence[str]) -> str:
-    return f" ({', '.join(f'`{near}`' for near in close)}?)" if (close := difflib.get_close_matches(word, known, cutoff=0.7)) else ""
+    whole = [name for name in known if name != word and word in name.split("_")][:3]
+    close = [*whole, *(near for near in difflib.get_close_matches(word, known, cutoff=0.7) if near not in whole)]
+    return f" ({', '.join(f'`{near}`' for near in close)}?)" if close else ""
 
 
 # A body's measure as `has:`, `lacks:` and `--rank` weigh it — `level` counts past 1, WB's floor. A skill, an arsenal or the age asks for `ctx`.
