@@ -12,6 +12,7 @@ _AUDIT = {
             "age_since",
             "age_stage",
             "alliance",  # the pact a realm or a soul answers to — the panel has a tier of its own for it, and the scripts still hand the ref over
+            "army",  # the band a fighter serves in — the panel reads the town's own `army` section
             "army_since",
             "beside_building",
             "besieged_by",

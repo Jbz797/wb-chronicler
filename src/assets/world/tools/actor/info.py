@@ -460,6 +460,7 @@ def _build_context(save: dict, save_path: Path) -> dict:
         "actors_by_asset": actors_by_asset,
         "actors_by_id": actors_by_id,
         "alliances_by_id": index_by_id(save.get("alliances") or []),
+        "armies_by_id": index_by_id(save.get("armies") or []),
         "buildings_by_tile": cache(lambda: built_by_tile(save)),  # called not stored: `metadata` alone asks, and the walk covers every building of the world
         "children_by_parent": children_by_parent,
         "cities_by_id": index_by_id(save.get("cities") or []),
@@ -544,6 +545,7 @@ def _build_metadata(actor: dict, ctx: dict, save: dict) -> dict:
         **({"age_overgrowth": n} if (n := overgrowth(actor)) != 1 else {}),
         # A pact reaches him through his crown, WB tying one to a realm and never to a soul — the ref lets `new.py` fan out on it like any other body.
         "alliance": entity_ref(ctx["pact_of"].get(actor.get("civ_kingdom_id")), ctx["alliances_by_id"]),
+        "army": entity_ref(actor.get("army"), ctx["armies_by_id"]),  # Chronicler-only: its own city's army, never automatic — a fighter without one was left out
         "army_since": kept_army_since(actor),  # Chronicler-only: the month it joined its army, the mod's stamp
         "asset_id": actor.get("asset_id"),
         "born": entity_born(actor),  # the month WB set it on the map, dated as the chronicle dates: who came first, and when
@@ -565,8 +567,6 @@ def _build_metadata(actor: dict, ctx: dict, save: dict) -> dict:
         "hatches_as": hatches_as(actor, ctx),  # Chronicler-only, an egg's alone: a state, never a date — the migrant's breaks out grown
         **({"home": home} if (home := actor.get("homeBuildingID")) else {}),  # Chronicler-only: WB names no roof — `ground/info.py <id>` takes the bare id
         "id": actor.get("id"),  # Actor id — lets the favourite's `<app-person-tag>` resolve its chip from the person registry like every other person ref.
-        # Chronicler-only: enlistment is in the resident's own city army or nowhere, and never automatic — `false` marks a fighter left out.
-        **({"in_army": bool(actor.get("army"))} if profession in ("army_captain", "warrior") or actor.get("army") else {}),
         # Chronicler-only: its land (geography/info.py), else `water` — on an islet, which one by its `heart` as `tiles … islet` gives it, as `roster` says it
         **({"islet": tile_text(*at)} if land == "islet" and (at := islet_heart(ctx["island_lookup"]().islet_tiles(tile))) else {"island_id": land}),
         "job": profession,

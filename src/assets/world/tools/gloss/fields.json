@@ -20,6 +20,7 @@
   "actor.kin.parents": "Le père : l'amant de la mère à la naissance (`wiki:Reproduction`) ; adoptif si leur couple (`lover_since`) est plus jeune que la grossesse (`maturation_months`).",
   "actor.metadata.adult_on": "La date où l'âge fera du corps un adulte : sa santé et ses dégâts entiers, une cité qu'il peut fonder ; tue une fois atteinte.",
   "actor.metadata.age_overgrowth": "Ce que `age` ajoute aux années vécues ici, tu à 1 chez un né ici : un migrant appelé par le feu arrive grand (`wiki:World_Laws`), un clone, un paradoxe.",
+  "actor.metadata.army": "L'armée où sert le corps, celle de sa cité ; un guerrier ou un capitaine sans elle a été laissé hors des rangs. Son `id` sert à `--roster --filter army:<id>`.",
   "actor.metadata.beside_building": "Dehors, aux abords du bâtiment nommé (sa tuile ou une voisine), sans y être entré ; de deux, le plus proche.",
   "actor.metadata.breeding_barred": "Pourquoi il ne peut enfanter, sa lignée le pouvant : `age`, `hunger` (ventre < 50), `pregnant`, `afterglow`, `infertile`, `children` (vivants/plafond, dès l'égal).",
   "actor.metadata.breeds_on": "La date où l'âge ouvrira au corps la reproduction.",
