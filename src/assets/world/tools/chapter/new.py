@@ -233,7 +233,7 @@ _SUMMARY = (
 
 _SUMMARY_CAP = 400
 _SUMMARY_CAPS = {"subspecies": 500}  # a lineage's alone is given more room: a biology is born whole, where the other tiers gather their traits one by one
-_TAG_ID = re.compile(r"\[([a-z]) ([^\s\]]+)[^\]]*\]")  # a marker by its letter and its id, for what the id answers to
+_TAG_ID = re.compile(r"\[([a-z]) ([^\s\]]+) ?([^\]]*)\]")  # a marker by its letter, its id and its text, for what the id answers to
 
 # Where an entity's tag reads its id, in the chapter's own registries — a hull (`o`) and a war (`w`) have none, and go unweighed.
 _TAG_REGISTRIES = {
@@ -641,6 +641,24 @@ def _life_dna() -> int:
     return int(datetime.now(UTC).strftime("%Y%m%d%H"))
 
 
+# The chapter's entity tags whose text is not the name the game gives, by line: a nameless thinker's nickname, a gone entity and a translated title go unweighed.
+def _misnamed_tags(save: dict, prose: str) -> list[tuple[int, str, str]]:
+    deaths = kept_deaths(save)
+    names = {
+        letter: {record["id"]: record.get("name") for record in save.get("actors_data" if letter == "p" else key) or []}
+        for letter, key in _TAG_REGISTRIES.items()
+        if letter != "b"  # a book's title is the chronicler's to translate, as a war's
+    }
+    tags = ((at, tag) for at, line in enumerate(prose.splitlines(), 1) for tag in _TAG_ID.finditer(line) if tag[1] in names and tag[2].isdigit())
+    misnamed = []
+    for at, tag in tags:
+        known, tag_id = names[tag[1]], int(tag[2])
+        game = known[tag_id] if tag_id in known else (deaths.get(tag_id) or {}).get("name") if tag[1] == "p" else None
+        if game and tag[3] != game:
+            misnamed.append((at, tag[0], game))
+    return misnamed
+
+
 # The places this chapter baptised whose heart stands off the land their `island_id` names — none named means off every counted land: the sea, or an islet.
 def _misplaced_places(n: int) -> list[tuple[str, int, int, int | None, int | None]]:
     spots = _gazetteer().get("places") or {}
@@ -806,6 +824,9 @@ def _print_step_five(n: int, facts: dict) -> None:
     if stray := facts["stray"]:
         tags = ", ".join(f"l.{line} {tag}" for line, tag in stray)
         print(f"  ✗ tags whose id answers nothing: {tags} — an id made up, one only `history` knows, or what grows or is built: no icon, a blank where it goes")
+    if misnamed := facts["misnamed"]:
+        tags = ", ".join(f"l.{line} {tag} ({game})" for line, tag, game in misnamed)
+        print(f"  ✗ tags not written as the game names them: {tags} — no name is made up")
 
 
 # One scan of prior chapters for all they arbitrate: a first hull or kill, the favorite before, a new favorite, a turned age, a stale save, a pact, a first crown.
@@ -1074,6 +1095,8 @@ def _step_five_facts(n: int, lang: str) -> dict:
     owed = {tier: _entity_id(chapter[tier]) for tier in sorted(_TRAIT_SOURCES) if chapter.get(tier) and tier not in written}
     long = {tier: f"{size} of {cap}" for tier, text in sorted(written.items()) if (size := len(_unfresh(text))) > (cap := _SUMMARY_CAPS.get(tier, _SUMMARY_CAP))}
     dialogues, doubled, misplaced, stray = short_dialogues(prose), _doubled_places(n), _misplaced_places(n), _stray_tags(n, prose)
+    save = load_save(chapter_dir / "map.wbox")  # the chapter's archived save, read once for its tags and its rewritten summaries
+    misnamed = _misnamed_tags(save, prose)
     # A summary carried word for word was audited when written, so only a new one goes — its brackets aside, which carrying drops.
     moved = [tier for tier in sorted(_TRAIT_SOURCES) if chapter.get(tier) and _unfresh(written.get(tier)) != _unfresh((prior.get(tier) or {}).get("traits"))]
     # Rewritten over the same entity's summary, unbracketed: owed its brackets only where its traits moved — a correction alone tells nothing new
@@ -1086,13 +1109,13 @@ def _step_five_facts(n: int, lang: str) -> dict:
         and (entity := _entity_id(chapter[tier])) is not None
         and entity == _entity_id(prior[tier])
     }
-    saves = [load_save(path) if rewritten and (path := SAVES_DIR / f"C{m}" / "map.wbox").exists() else {} for m in (n, n - 1)]
-    bare = [tier for tier, entity in rewritten.items() if len({_trait_fingerprint(save, tier, entity) for save in saves}) > 1]
+    saves = [save, load_save(path) if (path := SAVES_DIR / f"C{n - 1}" / "map.wbox").exists() else {}] if rewritten else []
+    bare = [tier for tier, entity in rewritten.items() if len({_trait_fingerprint(held, tier, entity) for held in saves}) > 1]
     length, floor = chapter_length(prose), chapter_floor(n)
     stone = chapter.get("mourned")  # a stone stands only over a favorite the death register keeps
     epitaph_length = len(epitaph) if isinstance(epitaph := (stone or {}).get("epitaph"), str) else 0
     epitaph_owed = bool(stone) and not epitaph_length  # an empty line cuts nothing in the stone: still owed
-    faults = dialogues or doubled or owed or long or misplaced or stray or bare or epitaph_owed or epitaph_length > _EPITAPH_CAP or length < floor
+    faults = dialogues or doubled or owed or long or misplaced or misnamed or stray or bare or epitaph_owed or epitaph_length > _EPITAPH_CAP or length < floor
     return {
         "audited": [f"{tier}.traits" for tier in moved] + (["mourned.epitaph"] if epitaph_length else []),
         "bare": bare,
@@ -1109,6 +1132,7 @@ def _step_five_facts(n: int, lang: str) -> dict:
         "floor": floor,
         "length": length,
         "long": long,
+        "misnamed": misnamed,
         "misplaced": misplaced,
         "mourned": bool(stone),
         "named": _named_places(n),
