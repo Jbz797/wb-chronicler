@@ -259,6 +259,14 @@ def _chapter_zones(n: int) -> dict[tuple[int, int], dict]:
     return zone_cities(load_save(SAVES_DIR / f"C{n}" / "map.wbox"))
 
 
+# When a gone city fell, as the log dates it off the name it bore in chapter `then`, up to chapter `now`: none told where two fell under that name between.
+def _city_fall(entity_id: int, then: int, now: int) -> str:
+    name = next((city.get("name") for city in load_save(SAVES_DIR / f"C{then}" / "map.wbox").get("cities") or [] if city.get("id") == entity_id), None)
+    hours = dict(_chapter_hours())
+    falls = [e["date"] for e in log_entries(hours.get(then, 0.0), hours.get(now, float("inf")), event="city_destroyed") if name in (e.get("names") or ())]
+    return f" — fell {falls[0]}" if name and len(falls) == 1 else ""
+
+
 # The history base that holds a save's deaths: the latest chapter's copy for any chapter, the live slot's for a world gone on since.
 @cache
 def _deaths_base(world_time: float) -> Path:
@@ -597,7 +605,8 @@ def absent_entity(
     where = f"C{here}" if chapter else "the live save"
     if before := [n for n in seen if n < here]:
         gone = f"✗ {noun} {entity_id} is gone by {where} — last seen in C{before[-1]}: `{tool}/info.py {entity_id} C{before[-1]}`"
-        return gone + _survivors(collection, entity_id, before[-1], here)
+        fall = _city_fall(entity_id, before[-1], here) if collection == "cities" else ""
+        return gone + fall + _survivors(collection, entity_id, before[-1], here)
     if seen:
         return f"✗ {noun} {entity_id} is not there yet in {where} — first seen in C{seen[0]}: `{tool}/info.py {entity_id} C{seen[0]}`"
     # In no save, yet an id WB did hand out: what bore it came and went between two chapters — never a body, whose death the register keeps.
