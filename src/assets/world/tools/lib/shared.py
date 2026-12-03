@@ -1432,13 +1432,13 @@ def main_subspecies(entity: dict, ctx: dict, tier: str) -> int | None:
     return members[0].get("subspecies") if members else None
 
 
-# WB `MetaTextReportHelper.getText`: what a body says of itself — every verdict of its own list that holds, joined in that order. `None` where none does, as in game.
-def meta_report(kind: str, state: dict, who: tuple) -> str | None:
+# WB `MetaTextReportHelper.getText`: what a body says of itself — every verdict of its own list that holds, keyed by its id, `None` where none does.
+def meta_report(kind: str, state: dict, who: tuple) -> dict[str, str] | None:
     phrases = load_data("meta-reports.json")  # one of five phrasings per verdict, drawn as WB draws it
     # Drawn off `who` speaks — the chapter's clock, the tier, the id — and what it says: two auditors quote the same words, a clan and its crown each their own.
     draw = random.Random(repr((kind, who, sorted(state.items()))))
-    said = [draw.choice(wordings) for report in _META_REPORTS[kind] if _META_CONDITIONS[report](state) and (wordings := phrases.get(report))]
-    return " ".join(said) or None
+    said = {report: draw.choice(wordings) for report in _META_REPORTS[kind] if _META_CONDITIONS[report](state) and (wordings := phrases.get(report))}
+    return said or None
 
 
 # What moved between two readings, `[then, now]` at each leaf that differs — rows matched by `_IDENTITIES`, `new` or `gone` said whole; `None` if nothing did.

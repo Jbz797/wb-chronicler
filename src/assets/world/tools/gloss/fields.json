@@ -302,7 +302,7 @@
   "pop.nobles": "Les nobles vivants de l'entité : rois, chefs de cité et capitaines d'armée ; omis à 0.",
   "ranks": "Un rang de compétition (1, 2, 2, 4) ; aucun pour un niveau 1, une seule cité ou royaume, une `attractivity` ≤ 0, une valeur à plus de la moitié du vivier.",
   "religion.metadata.cities": "`cities` et `kingdoms` comptent qui l'a faite sienne (`wiki:Religions`), pas où vivent ses fidèles.",
-  "report": "Parle par images : « No fire, no warmth » dit le bois qui manque ; ses manques : `wood`, `stone`, `gold`, `common_metals` (métal, minerai), vivres (`food`).",
+  "report": "Ce qu'il dit de lui, verdict par verdict : la clé dit le fait (`metal_none` : `common_metals` à 0, `wood_none`…), la phrase n'est qu'une image du jeu, l'une de cinq.",
   "ruin": "Une ruine : abattue, abandonnée ou brûlée, elle garde sa cité et sa sorte, mais aucune cité ne la compte (maisons, bâtiments, réserves) et nul n'y loge.",
   "rulers": "La succession, datée ; un royaume, son fondateur en tête ; une cité, ses chefs, jamais son roi (`kingdom … rulers`). Sa bourse : `pop.ruler_money`.",
   "sapient": "Une lignée qui pense au sens du jeu (`has_sapience`), mobs compris : crânes enflammés, Plague Doctors.",
