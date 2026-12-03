@@ -454,6 +454,7 @@ def _build_context(save: dict, save_path: Path) -> dict:
         if parent := actor.get("parent_id_2"):
             children_by_parent[parent] = children_by_parent.get(parent, 0) + 1
     islands, walk_map, grid = cache(lambda: compute_islands_cached(save, save_path)), cache(lambda: WalkMap(save)), cache(lambda: LazyTileGrid(save))
+    deaths = kept_deaths(save)
     return {
         **build_actor_stats_context(save),
         "actors_by_asset": actors_by_asset,
@@ -464,7 +465,7 @@ def _build_context(save: dict, save_path: Path) -> dict:
         "cities_by_id": index_by_id(save.get("cities") or []),
         "clan_chiefs": frozenset(chief for c in save.get("clans") or [] if (chief := c.get("chief_id"))),
         "cultures_by_id": index_by_id(save.get("cultures") or []),
-        "deaths": kept_deaths(save),  # the register: each body's victims, and who a dead parent or killer was
+        "deaths": deaths,  # the register: each body's victims, and who a dead parent or killer was
         "families_by_id": index_by_id(save.get("families") or []),
         "ferrying_kingdoms": ferrying,  # the crowns a transport boat serves: only their people reach, and are measured, past the common circle
         "city_zones": cache(lambda: city_zones(save, islands()[1])),  # called not stored: `settle` alone asks, and only of a thinking soul
@@ -482,6 +483,7 @@ def _build_context(save: dict, save_path: Path) -> dict:
         "tile_grid": grid,  # rows decoded as read: `settle` reads a zone's eight
         "tile_map": save["tileMap"],
         "walk_map": walk_map,  # called not stored: `surroundings` and `--to` alone walk
+        "was_of": cache(lambda: {dead["became"]: dead for dead in deaths.values() if dead.get("became")}),  # a metamorphosis read backwards: `metadata` alone asks
         "water_body": cache(lambda: water_bodies(save, save_path)),  # what water a tile lies in: the one a body swims in, struck from its `near_places`
         "water_family": lambda family: water_family(save, save_path, family),  # `--to lake`'s tiles and which water each is
         "water_tiles": lambda kind, water_id: water_tiles(save, save_path, kind, water_id),  # `--to lake:4`'s
@@ -591,6 +593,8 @@ def _build_metadata(actor: dict, ctx: dict, save: dict) -> dict:
         "tenure_since": world_date(took) if took is not None else None,  # Chronicler-only as a month: the panel's whole years are folded off it
         # WB `isInsideSomething`: a save keeps the boat half, never the building. A plain ref, souls boarding transports alone — `boat/info.py <id>` spells it out.
         **({"transport": entity_ref(actor.get("transportID"), ctx["actors_by_id"])} if is_aboard(actor) else {}),
+        # Chronicler-only: the dead body whose place it took by a metamorphosis, WB handing a fresh id — its `born`, parents and family carried over
+        "was": {"asset_id": was["asset_id"], "id": was["id"], "name": was["name"]} if (was := ctx["was_of"]().get(actor["id"])) else None,
         "x": tile[0],
         "y": tile[1],
         "zone_of": zone_of(*tile, ctx["zone_cities"]()),  # Chronicler-only: whose town's ground it stands on, its own or another's — none in the wild

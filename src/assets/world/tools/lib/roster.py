@@ -89,6 +89,7 @@ from walking import WalkMap
 
 BY_ID = "by id (`--rank <field>` orders them)"  # a rankable roll's order unasked: the cut says how to order it, not only how to take all
 
+_DEAD_ONLY = ("became", "killed_by")  # what `--with` asks of the dead alone: taken even where none died, never read off a living body
 _DEAD_SOCLE = ("asset_id", "name", "sex")  # a dead body's line beside what befell it: its name, then its kind, what `--with` drives off — its sex stays
 _DEATH_CAUSES = tuple(sorted({*load_data("attack-types.json").values(), "lightning"}))  # what `died:` takes: each cause as the register files it, a bolt the mod's
 _DISPLACED = ("city", "island_id", "life_stage", "name", "asset_id", "age")  # what `--with` and `--since` drive off the socle, one per field, least telling first
@@ -98,6 +99,7 @@ _FIELD_FLOORS = {"births": 0, "equipment_power": 0, "level": 1, "loot": 0, "mone
 _GONE_FIELDS = (
     "asset_id",
     "at",
+    "became",
     "births",
     "born",
     "camp",
@@ -423,7 +425,7 @@ def _build_roster(
     if top and top not in (*seen, *_TOP_MEASURES, "died") and (bodies or unranked):  # a stat no body weighed here carries, told once their stats are known
         figures = sorted({*_TOP_MEASURES, *_RANKED_KEPT, *(field for field in seen if field not in _KEPT_FIELDS)})
         raise ValueError(refused("--rank", [top], figures, "`gloss actor.roster.--rank`, `actor <id> stats`, `actor:<id>` or `x,y`"))
-    gone, mourned = [], False  # `mourned`: the dead searched, found or not — `killed_by` asked of them even where none died
+    gone, mourned = [], False  # `mourned`: the dead searched, found or not — `_DEAD_ONLY` asked of them even where none died
 
     if earlier is not None and was is not None and not (settle or barred) and "died" in told_parts:  # the dead found nothing
         mourned = True
@@ -477,7 +479,7 @@ def _build_roster(
             return (-figure, born_at, row_id), (figure, world_date(born_at))
         return ((-figure, row_id), figure) if top else ((row_id,), row_id)
 
-    wanted = [field for field in fields if field not in ("crow_tiles", "dir", "island_id", "islet", "killed_by")]  # the socle's land, the dead's killer, a length
+    wanted = [field for field in fields if field not in ("crow_tiles", "dir", "island_id", "islet", *_DEAD_ONLY)]  # the socle's land, a length, the dead's own
     # Each field asked beyond the socle drives one off it, the first the line shows in `_DISPLACED`, and a `--since` line's part one more — never what it put there
     driving = len([field for field in fields if field not in (*_DISPLACED, "islet", "sex")]) + (1 if since and not has else 0)
 
@@ -500,7 +502,7 @@ def _build_roster(
         if since and not has:  # filed by what befell it: an arrival bears no mark of its own, read off the others it would be guessed
             row["part"] = _filed_as(change)
         lines.append((*placed(actor["id"], figure, actor), row))
-    _refuse_unseen(fields, seen | {"killed_by"} if mourned else seen)
+    _refuse_unseen(fields, seen.union(_DEAD_ONLY) if mourned else seen)
     parted = since and not has
     fell = kept_deaths(save) if top == "died" else {}
     lines.extend((*placed(row["id"], fell=fell[row["id"]]["died"] if fell else 0.0), row) for row in gone)  # a dead line's `part` said beside `has:` too
@@ -623,6 +625,7 @@ def _gone_since(
         kept = {  # its socle, or under `--with` what is asked of it: the tile it fell on, born, its killer, and parents with WB's -1 already dropped
             "asset_id": None if one_kind(kinds) else dead["asset_id"],
             "at": tile_text(dead["x"], dead["y"]),
+            "became": (alive.get(new) or deaths.get(new) or {}).get("asset_id") if (new := dead.get("became")) else None,  # its kind alone, as `victims` tells
             "born": world_date(dead["born"]),
             "killed_by": alive_or_dead_ref(dead["killer"], alive, deaths),
             "name": dead["name"] or body.get("name"),
