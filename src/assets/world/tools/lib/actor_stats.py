@@ -58,7 +58,7 @@ _COLOR_MAP = {"A": "green", "C": "blue", "G": "yellow", "T": "red"}  # in the or
 _DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 # Stats neither a panel nor the chronicler reads, and `multiplier_supply_timer`, a stat WB never declares. One only he needs is cut in `fold.py` instead.
-_DROP = {"critical_damage_multiplier", "damage_range", "knockback", "loyalty_traits", "mass", "mass_2", "multiplier_supply_timer", "range", "targets"}
+_DROP = {"damage_range", "knockback", "loyalty_traits", "mass", "mass_2", "multiplier_supply_timer"}
 
 _EGG_TRAIT = "reproduction_strategy_oviparity"  # WB `Subspecies.checkReproductionStrategy` raises `has_egg_form` off this one trait, and nothing else
 
@@ -165,7 +165,7 @@ _GROUP_TRAITS = (("clan", "clans_by_id", "clan_traits"), ("language", "languages
 
 _HAPPY_MIN_HAPPINESS = 20  # WB `Actor.isHappy`: `getHappinessRatio ≥ 0.6` ⟺ raw happiness ≥ 20, and only where `has_emotions` — which every caller gates on.
 _HUNGRY_RATIO = 0.5  # WB `SimGlobalAsset.nutrition_level_hungry`: `Actor.isHungry` answers at half the cap or under — `fed_pct` counts the rest
-_KEEP_DECIMAL = {"attack_speed"}  # One decimal kept: it lives under 1, flooring at 0.5, where an int would flatten it away
+_KEEP_DECIMAL = {"attack_speed", "critical_damage_multiplier"}  # One decimal kept: the first lives under 1, the second moves by tenths — an int would flatten both
 
 # The rows WB's own unit panel always prints, where a nought is a fact and not an absence — a sterile body reads `max_children: 0`, a meek one `diplomacy: 0`.
 _KEEP_ZERO = {"armor", "critical_chance", "diplomacy", "intelligence", "max_children", "stewardship", "warfare"}
@@ -414,11 +414,10 @@ def _cleanup_stats(totals: dict, *, delta: bool = False) -> dict:
         v = raw
         if type(raw) is float:  # as `render` reads its own leaves: no float subclass ever reaches here, and the exact type spares what `isinstance` walks
             v = round(raw, 1) if k in _KEEP_DECIMAL else int(raw)
-        name = _RENAMES.get(k, k)  # hoisted: `_KEEP_ZERO` is named after the rename, `max_children` being the `offspring` WB actually writes
-        # `_KEEP_ZERO` answers for an absolute, where 0 armor is a fact — in a `delta` block it would only say « no difference », which is the block's absence.
-        if v or (name in _KEEP_ZERO and not delta):
-            result[name] = v
-    return result
+        if v:
+            result[_RENAMES.get(k, k)] = v
+    # `_KEEP_ZERO` answers for an absolute, where 0 armor is a fact, named by a source or by none — in a `delta` block it would only say « no difference ».
+    return result if delta else {**dict.fromkeys(_KEEP_ZERO, 0), **result}
 
 
 # The age puts to sleep a trait whose `era_flag` it lacks (WB `addTraitsSpirit`), `updateStats` then skipping it whole — so a world in the light lists both.
