@@ -266,7 +266,7 @@
   "history.world.made_up": "L'écart reprend celui de l'année d'avant : un corps compté un an à côté, les deux années justes ensemble.",
   "houses": "Les maisons et les tentes, chantiers compris (`under_construction`) ; ni hall ni autre bâtiment.",
   "identity.religion": "La foi de la cité ou du royaume, prise sur décision d'un chef croyant ; absente, aucune foi officielle, mais celle des membres se lit dans `breakdown`.",
-  "inventory": "Le stock à la save, non ce qui s'est fait : un bien fait puis mangé entre deux saves n'y paraît pas ; sa venue : `across … <outil> <id> inventory --keep <bien>`.",
+  "inventory": "Le stock à la save, non ce qui s'est fait (sa venue : `across … <outil> <id> inventory --keep <bien>`) ; ses ids : `tools/datas/asset-sets.json`, `resources`.",
   "job": "Son poste, d'un mort à sa mort, bêtes aussi : `king` mène un royaume, `leader` une cité, `army_captain` une armée, les autres rien ; nul ne dit ses armes : `gear`.",
   "killed_by": "Son tueur, `{id, name}`, vivant ou mort ; absent : pas tué, ou un tueur que rien ne nomme (mort avant sa victime, ou qui n'était pas un corps).",
   "kills": "D'une entité, les morts que ses membres ont données sur toute sa vie, au compte du jeu ; d'une coque, les siennes.",
