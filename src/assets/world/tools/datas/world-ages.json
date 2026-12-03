@@ -9,6 +9,7 @@
     "bonus_loyalty": -55,
     "bonus_opinion": -35,
     "description": "This age will be a time of blood and death, where the world will be in turmoil and anarchy will reign supreme. It will be a time of war and destruction, where every day will be a struggle for survival. The end of the world will seem to be drawing ever nearer, as those in power fight for dominance and the common people are left to fend for themselves.",
+    "era_disaster_rage_brings_demons": true,
     "name": "Age of Chaos"
   },
   "age_dark": {
@@ -22,6 +23,7 @@
     "bonus_loyalty": -10,
     "bonus_opinion": -10,
     "description": "This age will be a long and grueling era of endless winter and darkness, where the world will be shrouded in an unrelenting cold that threatens to snuff out all life. The darkness will be all-consuming, and even the bravest of hearts will be tested in such an unforgiving environment. Yet even in the midst of such starkness, there will still be those who hold on to hope, who believe that the thaw will come and life will bloom once again. They will keep alive the flame of life, and it is their faith and resilience that will ultimately see the world through the Age of Despair, into a new era of growth and renewal.",
+    "era_disaster_snow_turns_babies_into_ice_ones": true,
     "name": "Age of Despair",
     "overlay_darkness": true
   },
@@ -45,6 +47,7 @@
     "bonus_loyalty": 5,
     "bonus_opinion": 5,
     "description": "This is a time of intense heat and brightness, where the sun blazed down on the world. Living in this age is tough as people battle to find ways to survive the harsh conditions",
+    "era_disaster_fire_elemental_spawn_on_fire": true,
     "name": "Age of Sun"
   },
   "age_tears": {

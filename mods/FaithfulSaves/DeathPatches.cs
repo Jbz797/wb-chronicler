@@ -8,7 +8,7 @@ using SQLite;
 namespace FaithfulSaves
 {
     // WB keeps nothing of the dead: every death of the world, by who died, of what, when, where, by whose hand and for which crowns, in its history database.
-    // A metamorphosis ends a body under a blow WB then forgets, neither counting the death nor crediting the killer: the blow, its author and the new body kept too.
+    // A metamorphosis a hit brings ends a body under a blow WB forgets, neither counting the death nor crediting the killer: blow, author, new body kept.
     internal static class DeathPatches
     {
         private const string Create = "CREATE TABLE IF NOT EXISTS " + Table + " (id INTEGER PRIMARY KEY, asset_id TEXT, name TEXT, subspecies INTEGER, "
@@ -87,15 +87,21 @@ namespace FaithfulSaves
             // `getHit` runs the death actions (a crab's rebirth, a cursed body's skeleton) once health is spent, before `checkDeath` would credit the blow.
             if (__1 == AttackType.Metamorphosis)
             {
-                blow = Named(_lastAttackType(__instance), id);
                 if (_copiedFrom == id)
                     became = _copiedTo;
                 _copiedFrom = -1;
-                if (_attackedBy(__instance) is Actor hitter && !hitter.isRekt())
+                // Only a body a hit emptied fell to one: snow turning a child into a Cold One, or a metamorph's own time, finds it whole, its last hit any old one.
+                if (!__instance.hasHealth())
                 {
-                    killer = hitter.getID();
-                    killerKingdom = CrownOf(hitter);
+                    blow = Named(_lastAttackType(__instance), id);
+                    if (_attackedBy(__instance) is Actor hitter && !hitter.isRekt())
+                    {
+                        killer = hitter.getID();
+                        killerKingdom = CrownOf(hitter);
+                    }
                 }
+                else
+                    killer = killerKingdom = null;
             }
             WorldTile tile = __instance.current_tile;
             _pending.Add(new object[]

@@ -63,6 +63,7 @@ from shared import (
     world_laws,
 )
 
+_AGE_DISASTER = "era_disaster_"  # WB's prefix on an age's plague (`WorldAgeAsset`), gated by the law below
 _AGE_WANING = 5 / 6  # the share of its span past which an age is `waning`: its last sixth, six to nine years of a long one
 _AGE_YOUNG = 1 / 4  # and under which it is `young`: its first quarter
 _ALL_SECTIONS = ("boats", "cumulative", "leaders", "metadata", "plots", "snapshot")
@@ -122,6 +123,7 @@ _GROUP_FIELDS = {
 
 _MIN_PEERS = {"cities": MIN_SCORE_PEERS, "kingdoms": MIN_SCORE_PEERS}
 _ON_REQUEST = ("laws",)  # named only: `full` is what the bootstrap folds into a chapter
+_OTHER_DISASTERS = "world_law_disasters_other"  # the law WB checks before any age's plague strikes
 _SINCE_SECTIONS = ("cumulative", "snapshot")  # what `--since` weighs: two counts, the difference between them
 
 # Chronicler key => save collection simply counted. What needs classifying (buildings) or filtering (actors, wars) lives in `_build_snapshot` instead.
@@ -216,14 +218,18 @@ def _build_leaders(save: dict) -> dict:
 
 
 # The world's day and its age — when it began and how far it has run, never when it ends: WB's UI counts the moons left, a chronicle told it would foretell it.
-def _build_metadata(map_stats: dict) -> dict:
+def _build_metadata(save: dict) -> dict:
+    map_stats = save.get("mapStats") or {}
     age_id = map_stats.get("world_age_id") or ""
     age = load_data("world-ages.json").get(age_id) or {}
     key = age_id.removeprefix("age_")  # `WorldAgeLibrary` key without WB's prefix — `hope`, as the panel keys its French and its icon
     world_time = rounded_world_time(map_stats)
     span, run = float(map_stats.get("current_world_ages_duration") or 0), float(map_stats.get("current_age_progress") or 0)  # no span where no age runs
+    loosed = world_laws(save).get(_OTHER_DISASTERS, True)
+    plague = next((flag.removeprefix(_AGE_DISASTER) for flag in age if flag.startswith(_AGE_DISASTER)), None) if loosed else None  # one an age at most
     return {
         "age_description": age.get("description"),  # Chronicler-only: WB's English line on the age, one per chapter
+        "age_disaster": plague,  # Chronicler-only: the plague this age looses, WB's flag unprefixed — none while the law holds it back
         "age_id": key,
         # Chronicler-only: the age as the chronicle names it, said here so nobody opens `i18n/<lang>/ages.json`, where every age to come is listed. Else WB's title.
         "age_name": i18n("ages.json").get(key) or age.get("name"),
@@ -343,7 +349,7 @@ def main(argv: list[str]) -> int:
     if "leaders" in sections:
         out["leaders"] = _build_leaders(save)
     if "metadata" in sections:
-        out["metadata"] = _build_metadata(save.get("mapStats") or {})  # WB's own counters, period-accurate
+        out["metadata"] = _build_metadata(save)  # WB's own counters, period-accurate
     if "plots" in sections:
         out["plots"] = _build_plots(save)
     if "snapshot" in sections:

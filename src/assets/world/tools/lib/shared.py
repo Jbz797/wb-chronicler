@@ -187,6 +187,7 @@ _ORDER_ROWS = frozenset({"hungriest", "oldest", "youngest"})
 _PROFESSIONS = {2: "civilian", 3: "king", 4: "leader", 5: "warrior"}  # WB `profession` int → label; 0 none, 1 (`Baby`) unused, `unit` renamed after `is_civilian`.
 _RANK_FLOORS = {"attractivity": 0, "cities": 1, "kingdoms": 1, "level": 1}  # where every body starts, or a town that bleeds: held there, a place ranks nobody
 _SETTINGS_JSON = SAVES_DIR.parent / "history" / "settings.json"  # where the reader records the live save, WorldBox keeping it elsewhere on every OS
+_SNOW_BORN = "cold_one"  # the one kind an age's snow makes of a child, by no blow
 _SURVIVORS_NAMED = 5  # past it, a gone thing's survivors are counted and no longer named: a razed town may leave a crowd
 _TALLY_PARTS = re.compile(r" \| | · ")  # the seams of a tally line, `2 flower | 1 herb` or `38 bodies · 23 sapient`, cut once at import
 _THOUGHTLESS_FLOOR = 3000  # a world with no thinking soul: beasts and ground alone, little to tell that would not be padding
@@ -1222,7 +1223,15 @@ def kept_clouds(save: dict) -> list[dict]:
 # The world's deaths as the Faithful Saves mod keeps them in WB's history base, by body id, oldest first, up to the save's instant: WB keeps nothing of the dead.
 def kept_deaths(save: dict) -> dict[int, dict]:
     now = float((save.get("mapStats") or {}).get("world_time") or 0)
-    return _deaths_until(_deaths_base(now), now)
+    deaths = _deaths_until(_deaths_base(now), now)
+    # A Cold One is made of a child its age's snow touches, never of a blow (`DropsLibrary.checkColdOneBabies`): a mod before 1.18.0 still kept the child's last hit
+    stale = [dead for dead in deaths.values() if dead["became"] and (dead["blow"] or dead["killer"])]
+    if stale:
+        alive = {actor["id"]: actor.get("asset_id") for actor in save.get("actors_data") or []}
+        for dead in stale:
+            if (alive.get(dead["became"]) or (deaths.get(dead["became"]) or {}).get("asset_id")) == _SNOW_BORN:
+                dead["blow"] = dead["killer"] = dead["killer_kingdom"] = None
+    return deaths
 
 
 def kept_lover_since(actor: dict) -> str | None:
