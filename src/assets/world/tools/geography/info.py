@@ -72,7 +72,7 @@ from shared import (
     water_arg,
     zone_xy,
 )
-from waters import water_bodies, waters_cached
+from waters import water_bodies, water_tiles, waters_cached
 lazy from places import PlaceIndex, fire_place
 lazy from walking import WalkMap
 
@@ -388,7 +388,9 @@ def _burning_tiles(save: dict, save_path: Path) -> dict[tuple[int, int], tuple[s
 
 
 # Every section asked of one save, as `main` prints it — `positions` left `None` where nothing answers, for `main` to refuse or `--since` to read as none.
-def _collect(save: dict, save_path: Path, sections: tuple[str, ...], kinds: set[str] | None, island: int | str | None) -> dict:
+def _collect(
+    save: dict, save_path: Path, sections: tuple[str, ...], kinds: set[str] | None, island: int | str | None, water: tuple[str, int | None] | None = None
+) -> dict:
     out: dict = {}
     if "biomes" in sections:
         out["biomes"] = _build_biomes(save, save_path)
@@ -401,7 +403,7 @@ def _collect(save: dict, save_path: Path, sections: tuple[str, ...], kinds: set[
     if "entity_types" in sections:
         out["entity_types"] = _build_entity_types(save)
     if "frozen" in sections:
-        out["frozen"] = _build_frozen(save, save_path)
+        out["frozen"] = _water_frost(save, save_path, water) if water else _build_frozen(save, save_path)
     if "gear" in sections:
         out["gear"] = _build_gear(save, save_path)
     if "islands" in sections:
@@ -749,6 +751,16 @@ def _water_near(fire: list[tuple[int, int]], grid: LazyTileGrid, wet: list[bool]
     return None
 
 
+# One water's frost, its share of the water first — `None` where the water is not this reading's, `""` where none lies on it.
+def _water_frost(save: dict, save_path: Path, water: tuple[str, int | None]) -> str | None:
+    kind, water_id = water
+    if water_id is None or (sheet := _one_water(waters_cached(save, save_path), water)) is None:  # a family is refused before: one water alone
+        return None
+    held = set(water_tiles(save, save_path, kind, water_id))
+    frost = sum(tile in held for tile in listed_tiles(save, "frozen_tiles"))
+    return f"{round(frost / sheet['size'] * 100, 1):g}% · {frost} frost" if frost else ""
+
+
 # The box of every patch of one ground on a land, as a land's `bounds` — `None` for a lone patch.
 def _whole_bounds(found: list[list]) -> dict | None:
     if len(found) < 2:
@@ -803,8 +815,11 @@ def main(argv: list[str]) -> int:
         print(f"✗ a land narrows {', '.join(_BY_LAND)}: name one of them", file=sys.stderr)
         return 2
 
-    if args.water is not None and "waters" not in sections:
-        print("✗ a water narrows `waters`: name that section", file=sys.stderr)
+    if args.water is not None and not {"frozen", "waters"} & set(sections):
+        print("✗ a water narrows `waters` and `frozen`: name one", file=sys.stderr)
+        return 2
+    if args.water is not None and "frozen" in sections and (args.water[1] is None or args.island is not None):  # one water's ice, never a family's or a shore's
+        print(f"✗ `frozen` takes one water alone, `{args.water[0]}:<id>` — `waters --filter {args.water[0]}` lists them", file=sys.stderr)
         return 2
 
     bucketed = {*_BUCKETED, "biomes"} if args.island == "islets" else set(_BUCKETED)  # the islets bear grounds too, the water none
@@ -837,14 +852,14 @@ def main(argv: list[str]) -> int:
         print("✗ `clouds`: the sky of one save, never weighed against another — read each chapter's by its suffix", file=sys.stderr)
         return 2
     # `positions` and `burning` are weighed apart under `--since`: a roll or a tally by land, fires that never carry over, would be held against each other.
-    out = _collect(save, save_path, tuple(s for s in sections if s not in {"burning", "positions"}) if then_path else sections, kinds, args.island)
+    out = _collect(save, save_path, tuple(s for s in sections if s not in {"burning", "positions"}) if then_path else sections, kinds, args.island, args.water)
 
     if then_path:  # both chapters read alike, then only what moved between them: a section that holds still says so, never a silent `{}`
         earlier = load_save(then_path)
-        then = _collect(earlier, then_path, tuple(out), kinds, args.island)
+        then = _collect(earlier, then_path, tuple(out), kinds, args.island, args.water)
         if args.island is not None:
             out, then = _narrowed(out, args.island), _narrowed(then, args.island)
-        if args.water is not None:  # a water the earlier reading lacks came since: every field of it new
+        if args.water is not None and "waters" in out:  # a water the earlier reading lacks came since: every field of it new
             out["waters"], then["waters"] = _one_water(out["waters"], args.water) or {}, _one_water(then["waters"], args.water) or {}
         balance = _ground_balance(then.pop("biomes"), out.pop("biomes"), wanted) if "biomes" in out else None  # its own balance, ground by ground
         moved = found if isinstance(found := moved_between(then, out), dict) else {}  # both readings are dicts, so what moved is one, or nothing
@@ -877,11 +892,12 @@ def main(argv: list[str]) -> int:
         return 1
 
     shown: dict = out if args.island is None else _narrowed(out, args.island)
-    if args.water is not None:
-        if (one := _one_water(shown["waters"], args.water)) is None:
-            print(f"✗ no {' '.join(map(str, filter(None, args.water)))} {where} — `geography … waters` lists them", file=sys.stderr)
+    if args.water is not None:  # its sheet, or its frost alone — `None` either way where this reading holds no such water
+        asked = " ".join(map(str, filter(None, args.water)))
+        if (one := _one_water(shown["waters"], args.water) if "waters" in shown else shown["frozen"]) is None:
+            print(f"✗ no {asked} {where} — `geography … waters` lists them", file=sys.stderr)
             return 1
-        shown = shown | {"waters": one}
+        shown, where = shown | {"waters": one} if "waters" in shown else shown, f"on {asked}"  # an empty section said of the water asked
     elif "waters" in shown and shown["waters"].get("straits"):  # already narrowest first
         shown = shown | {"waters": {**shown["waters"], "straits": _cut(shown["waters"]["straits"], limit, "straits", "narrowest")}}
     if shown.get("positions"):
