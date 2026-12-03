@@ -10,7 +10,24 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "lib"))
 
-from shared import SAVES_DIR, TAG_MARK, emit, hand_usage, latest_chapter, limit_arg, unmarked
+from shared import SAVES_DIR, TAG_MARK, emit, hand_usage, kept_deaths, latest_chapter, limit_arg, load_save, unmarked
+
+# A tag's letter, the save list its ids live in, its noun and whether `history entity` outlives it — a body (`p`) is also sought in the death register.
+_KINDS = {
+    "a": ("languages", "language", True),
+    "b": ("books", "book", False),
+    "c": ("cities", "city", True),
+    "e": ("religions", "religion", True),
+    "f": ("families", "family", True),
+    "i": ("alliances", "alliance", True),
+    "k": ("kingdoms", "kingdom", True),
+    "l": ("clans", "clan", True),
+    "o": ("actors_data", "boat", False),
+    "p": ("actors_data", "body", False),
+    "t": ("cultures", "culture", True),
+    "u": ("subspecies", "subspecies", True),
+    "w": ("wars", "war", True),
+}
 
 _LIMIT = 10  # the sentences kept unless `--limit` says otherwise: the latest, where the story stands
 
@@ -48,6 +65,25 @@ def _cited(sought: str, upto: int, around: int) -> list[dict]:
     return rows
 
 
+# Why a search found nothing: a tag tells a real entity, named, from an id no save of the world knows — a typo, or a thing gone before that save.
+def _uncited(sought: str, upto: int) -> str:
+    none = f"✗ no sentence of the chronicle names `{sought}`"
+    if not (tag := _TAG.fullmatch(sought.strip())) or tag[1] not in _KINDS or not (path := SAVES_DIR / f"C{upto}" / "map.wbox").exists():
+        return none
+    kind, tag_id = tag[1], int(tag[2])
+    collection, noun, outlived = _KINDS[kind]
+    save = load_save(path)
+    found = next((entry for entry in save.get(collection) or [] if entry.get("id") == tag_id), None)
+    if found is not None and collection == "actors_data" and (kind == "o") != str(found.get("asset_id")).startswith("boat_"):
+        found = None  # a boat and a body share the actors' list: each letter keeps its own
+    if found is None and kind == "p":
+        found = kept_deaths(save).get(tag_id)
+    if found is not None:
+        return f"{none}, though {found.get('name') or 'a nameless one'} ({kind}{tag_id}) is real"
+    gone = f": mistyped, or gone before it — `history entity {noun} {tag_id}`" if outlived else ": mistyped?"
+    return f"{none}, and no {noun} of C{upto} has id {tag_id}{gone}"
+
+
 # The value of `flag` taken out of the call, the rest left as they were — `None` unasked.
 def _taken(argv: list[str], flag: str) -> tuple[str | None, list[str]]:
     if flag not in argv:
@@ -71,8 +107,9 @@ def main(argv: list[str]) -> int:
     except ArgumentTypeError as e:
         print(f"✗ --limit: {e}", file=sys.stderr)
         return 2
-    if not (rows := _cited(words[0], int(chapter[1:]) if chapter else latest_chapter(), int(around or 0))):
-        print(f"✗ no sentence of the chronicle names `{words[0]}`", file=sys.stderr)
+    upto = int(chapter[1:]) if chapter else latest_chapter()
+    if not (rows := _cited(words[0], upto, int(around or 0))):
+        print(_uncited(words[0], upto), file=sys.stderr)
         return 1
     if kept and len(rows) > kept:
         print(f"⚠ sentences: {len(rows)}, the latest {kept} — `--limit all` for every one", file=sys.stderr)
