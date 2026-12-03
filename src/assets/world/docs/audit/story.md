@@ -1,6 +1,6 @@
 # 📖 Vérification du récit
 
-<p class="metadata">Date de mise à jour : 03/12/26 11:25</p>
+<p class="metadata">Date de mise à jour : 03/12/26 11:30</p>
 
 Tu ne sais de ta tâche que cette fiche et le message du chroniqueur, qui te donne le **chapitre** à lire, ou, avant lui, ses tournants avec ta tâche.
 
@@ -23,7 +23,7 @@ Classe les écarts, le plus porteur d'abord, et dis de chacun s'il se répare ic
 
 ## Le registre des veilles
 
-Pars de `saves/watches.md`, les veilles encore ouvertes, ou crée-le à ton premier audit : ses seules puces. Mets-le à jour à chaque tour d'audit qui change le sort d'une veille, jamais au conseil, et une coupe défait ce que son passage reconduisait ; ton rapport n'en dit que le récit (« Récit »). Une veille sortie (soldée, abandonnée, fondue) se retrouve par `git -C saves log -p -- watches.md` : pèse-la aussi quand tu cherches un fil jamais refermé.
+Pars de `saves/watches.md`, les veilles encore ouvertes, ou crée-le à ton premier audit : ses seules puces. Mets-le à jour à chaque tour d'audit qui change le sort d'une veille, jamais au conseil, et une coupe défait ce que son passage reconduisait ; ton rapport n'en dit que le récit (« Récit »). Une veille sortie se retrouve par `git -C saves log -p -- watches.md` : pèse-la aussi quand tu cherches un fil jamais refermé.
 
 - **Chiffres** : le registre n'en porte aucun, ni date.
 - **Entrées et sorties** : y entre toute question qu'un tournant laisse ouverte et que le monde peut trancher, sauf si une veille la pose déjà, jamais une `task` ni un statut passager (hors `status_history`) : rien ne garde leur issue ; en sort une veille soldée, et ce que le monde ne tranchera pas ; une que le chapitre ne touche pas ou redit seulement reste telle quelle.
@@ -32,7 +32,7 @@ Pars de `saves/watches.md`, les veilles encore ouvertes, ou crée-le à ton prem
 - **Plafond** : au-delà de 5 veilles, abandonne celles qui pèsent le moins et se refermeront le moins sûrement, une candidate ou une part scindée comprise : elle sort, sans écart. Sous 5, nul abandon. Le conseil peut l'annoncer, l'audit tranche.
 - **Récit** : à chaque sort changé, dis au chroniqueur s'il faut en parler et comment : une direction, et si tu veux 2 ou 3 phrases, qu'il réécrit ou écarte ; une abandonnée se referme sur la page.
 - **Sommeil** : une veille que 3 chapitres de suite n'ont ni fait avancer ni mentionnée, même de biais, se signale.
-- **Sujet** : une seule question, qu'une réponse solde, une alternative ou une loi, jamais un état : un état, le monde le renverse, et la veille décrit ce qui n'est plus. Plusieurs questions font autant de veilles, l'ouverture et le sort gardés ; un sujet hérité qui dit un état se réécrit en question, le fil gardé, de même quand le fil se détourne. Une loi se solde dès qu'un chapitre la montre à l'œuvre, une alternative dès qu'une branche l'emporte ou que ce qu'elle visait n'est plus.
+- **Sujet** : une seule question, qu'une réponse solde, une alternative ou une loi, jamais un état : un état, le monde le renverse, et la veille décrit ce qui n'est plus. Plusieurs questions font autant de veilles, l'ouverture gardée, le sort au dernier chapitre qui l'avance ; un sujet hérité qui dit un état se réécrit en question, le fil gardé, de même quand le fil se détourne. Une loi se solde dès qu'un chapitre la montre à l'œuvre, une alternative dès qu'une branche l'emporte ou que ce qu'elle visait n'est plus.
 
 ## Au réaudit
 
