@@ -1012,8 +1012,13 @@ def _death(dead: dict, ctx: dict, upto: int) -> dict:
     body, then = _last_alive(dead["id"], upto) or ({}, {})  # the last save of it alive, and the body it held
     # Unknown on a body that appeared (no parents) and that no save saw alive: its `born` dates its coming, not its birth, and its age is beyond telling
     unknown = raw is None and not dead["parents"]
+    age = None if unknown else actor_age({"age_overgrowth": 1 if raw is None else raw, "created_time": dead["born"]}, dead["died"])
+    # Its lineage as the last save of it alive held it, the one alive now else: a lineage dies out, and a new one may since have woken to thought
+    kind = index_by_id(then.get("subspecies") or []).get(lineage) or ctx["subspecies_by_id"].get(lineage)
+    held = {**ctx, "subspecies_by_id": {**ctx["subspecies_by_id"], lineage: kind}, "world_time": dead["died"]} if kind else None
+    shape = body or {"asset_id": dead["asset_id"], "created_time": dead["born"], "subspecies": lineage}  # its traits too, which move its span
     return {
-        "age": None if unknown else actor_age({"age_overgrowth": 1 if raw is None else raw, "created_time": dead["born"]}, dead["died"]),
+        "age": age,
         "age_overgrowth": "unknown" if unknown else None if raw in (None, 1) else raw,  # 1 is WB's own for a body born here, unsaid as on a fiche
         "asset_id": dead["asset_id"],
         "became": alive_or_dead_ref(dead["became"], by_id, deaths),
@@ -1027,8 +1032,11 @@ def _death(dead: dict, ctx: dict, upto: int) -> dict:
         "job": dead["job"],
         "killed_by": alive_or_dead_ref(dead["killer"], by_id, deaths),
         "lover": alive_or_dead_ref(body.get("lover"), by_id, deaths),  # WB clears a widow's own at the death: only a save of it alive still pairs them
+        # Its stage on the day it died, as a fiche reckons it — none where its age or its lineage is beyond telling
+        "life_stage": life_stage(age, adult_age(shape, held), body_lifespan(shape, held), is_egg(shape, held)) if age is not None and held else None,
         "name": dead["name"],
         "parents": [alive_or_dead_ref(parent, by_id, deaths) for parent in dead["parents"]] or None,
+        "sapient": is_sapient(kind) if kind else None,  # gates its person tag, as on a fiche
         "sex": dead["sex"],
         "subspecies": entity_ref(lineage, ctx["subspecies_by_id"]) or ({"id": lineage} if lineage else None),  # one died out keeps its id
         "x": dead["x"],
