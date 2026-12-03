@@ -1507,7 +1507,7 @@ def _tenures(role: tuple[str, str, str] | None, save: dict) -> dict[int, float]:
     return seats
 
 
-# The way back from a body the walker aims at, timed at that body's own pace: its time alone, `None` where it reads the same or the walk fails it.
+# The way back from a body the walker aims at: its times alone, at that body's own pace, and the body named; `None` where they read the same or the walk fails it.
 def _their_pace(actor: dict, body_id: int, trip: dict, ctx: dict) -> dict | None:
     if (other := ctx["actors_by_id"].get(body_id)) is None:
         return None
@@ -1516,7 +1516,7 @@ def _their_pace(actor: dict, body_id: int, trip: dict, ctx: dict) -> dict | None
     except _UnreachableError:
         return None
     timed, mine = ({key: value for key, value in way.items() if key.endswith(("_days", "_hours", "_minutes"))} for way in (back, trip))
-    return None if timed == mine else timed
+    return None if timed == mine else {**timed, "walker": entity_ref(body_id, ctx["actors_by_id"])}
 
 
 # A goal by a save's own numbers, found again in the chapter `--since` names: a forged place by its name, a counted land or water by its point (`heart`).

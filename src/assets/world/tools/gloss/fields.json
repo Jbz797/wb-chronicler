@@ -6,7 +6,7 @@
   "actor.--age-at": "`--age-at y<n> m<n>` (ou `y<n>`), seul, sans section ni `--to` : l'âge du corps à cette date, comme `age`, une paire si son anniversaire y tombe.",
   "actor.--limit": "`--limit` : sous `surroundings`, les n plus proches de chaque cercle, et en plus sa famille (`kin`) et son meilleur ami, à toute distance.",
   "actor.--since": "`--since C<n>` : ce qui a changé chez le corps depuis ce chapitre, sous `since`, sans cette clé s'il sort seul ; avec `--to`, seulement le `then` du trajet.",
-  "actor.--to": "`--to` : vers un corps, une tuile, un bâtiment, une cité, une couronne, une terre, un lieu, une eau, le feu, le gel ou un type (virgules) ; répété, chacun à part.",
+  "actor.--to": "`--to` : vers corps, tuile, bâtiment, cité, couronne, terre, lieu, eau, feu, gel ou type (virgules) ; répété, chacun à part ; ses champs : `gloss actor.to`.",
   "actor.companions.lover": "Le seul lien qui fait un couple ; `best_friend` n'en fait pas un.",
   "actor.companions.lover_since": "Le mois où le corps et son compagnon ont formé leur couple, daté chez les deux.",
   "actor.crafted": "Les objets qu'il a faits (`total`), du plus ancien, et où : une main (`carried_by`), un râtelier (`city`, `rack`), sinon nulle part ; en `full`, le dernier.",
