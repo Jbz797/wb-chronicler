@@ -1009,6 +1009,7 @@ def _dead_answer(dead: dict, ctx: dict, save: dict, sections: tuple, requested: 
 def _death(dead: dict, ctx: dict, upto: int) -> dict:
     by_id, deaths, lineage = ctx["actors_by_id"], ctx["deaths"], dead["subspecies"]
     raw = dead["overgrowth"]
+    body, then = _last_alive(dead["id"], upto) or ({}, {})  # the last save of it alive, and the body it held
     # Unknown on a body that appeared (no parents) and that no save saw alive: its `born` dates its coming, not its birth, and its age is beyond telling
     unknown = raw is None and not dead["parents"]
     return {
@@ -1018,12 +1019,14 @@ def _death(dead: dict, ctx: dict, upto: int) -> dict:
         "became": alive_or_dead_ref(dead["became"], by_id, deaths),
         "blow": dead["blow"],
         "born": world_date(dead["born"]),
-        "city": _last_city(dead["id"], ctx, upto),
+        # Its town as the last save of it alive knew it, named as the town is now, or as it was if gone since
+        "city": (town := body.get("cityID")) and (entity_ref(town, ctx["cities_by_id"]) or entity_ref(town, index_by_id(then.get("cities") or []))),
         "date": world_date(dead["died"]),
         "died_of": dead["cause"],
         "island_id": _land_of(dead, ctx),
         "job": dead["job"],
         "killed_by": alive_or_dead_ref(dead["killer"], by_id, deaths),
+        "lover": alive_or_dead_ref(body.get("lover"), by_id, deaths),  # WB clears a widow's own at the death: only a save of it alive still pairs them
         "name": dead["name"],
         "parents": [alive_or_dead_ref(parent, by_id, deaths) for parent in dead["parents"]] or None,
         "sex": dead["sex"],
@@ -1106,14 +1109,13 @@ def _land_of(body: dict, ctx: dict) -> int | str:
     return ctx["island_lookup"]().get(actor_xy(body)) or ("water" if "water" in _off_land_at(body, ctx) else "islet")
 
 
-# Its town as the last chapter save to hold it alive knew it, the register keeping none — named as the town is now, or as it was if gone since.
-def _last_city(dead_id: int, ctx: dict, upto: int) -> dict | None:
+# A dead body as the last chapter save to hold it alive knew it, with that save — its town and mate, which the register keeps none of; `None` if none did.
+def _last_alive(dead_id: int, upto: int) -> tuple[dict, dict] | None:
     # Found in the chapters' pickled roll first, so only the one save that held it is opened
     if (last := next((n for n, bodies in reversed(_chapter_statuses(upto or latest_chapter())) if dead_id in bodies), None)) is None:
         return None
     save = load_save(SAVES_DIR / f"C{last}" / "map.wbox")
-    town = next(actor for actor in save.get("actors_data") or [] if actor["id"] == dead_id).get("cityID")
-    return town and (entity_ref(town, ctx["cities_by_id"]) or entity_ref(town, index_by_id(save.get("cities") or [])))
+    return next(actor for actor in save.get("actors_data") or [] if actor["id"] == dead_id), save
 
 
 # A word a `--to` list cannot hold: an id, the fire, every land or a place's name — each a goal aimed at by its own `--to`; a ground never is.
