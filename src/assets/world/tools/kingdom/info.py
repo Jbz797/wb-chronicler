@@ -772,10 +772,7 @@ def main(argv: list[str]) -> int:
     if "--roster" in argv:  # every standing crown: its own options, no id
         return 2 if (rest := roster_call(argv, "crown", "kingdom")) is None else _roster(rest, save_path)
     if not argv or argv[:1] in (["-h"], ["--help"]):
-        return hand_usage(
-            "usage: kingdom/info.py <id> [sections] [--toward <id>[,<id>]] [C<n>] | --roster [options]\neach option: `gloss kingdom`",
-            argv,
-        )
+        return hand_usage("usage: kingdom/info.py <id> [sections] [--toward <id>[,<id>]] [C<n>] | --roster [options]\neach option: `gloss kingdom`", argv)
     try:
         kingdom_id = int(argv[0])
     except ValueError:

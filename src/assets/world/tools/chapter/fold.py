@@ -155,12 +155,7 @@ _LEADER_ROWS = {"clans": frozenset({"pop"}), "persons": frozenset({"kills", "lev
 _OTHER_DEATHS = ("ash_fever", "none", "other")  # the ash fever, the deaths WB files under no cause or its catch-all (heat, sun, a fish ashore…): one « other » row
 
 # Libraries and fleets kept as a count alone — the tier's own `info.py <id> <section>` still names every volume and hull behind the figure.
-_TALLIES = {
-    "culture": ("books",),
-    "kingdom": ("boats",),
-    "language": ("books",),
-    "religion": ("books",),
-}
+_TALLIES = {"culture": ("books",), "kingdom": ("boats",), "language": ("books",), "religion": ("books",)}
 
 # The counters « Activité récente » prints, mirroring `CUMULATIVE_STATS` (`stats.constant.ts`), `deaths` riding along for the breakdown panel below it.
 _UI_CUMULATIVE = frozenset({"books_burnt", "books_read", "cities_conquered", "cities_rebelled", "deaths", "evolutions", "metamorphosis", "plots_succeeded"})
@@ -301,12 +296,7 @@ def drop_chronicler_keys(node: object, parent: str = "") -> object:
 
 # What every tier sheds alike, then what its own panel spares — and the hull's crew, counted rather than listed.
 def fold_bodies(blocks: dict, boat: dict | None) -> None:
-    folds = {
-        "alliance": _fold_alliance_detail,
-        "city": _fold_city_detail,
-        "kingdom": _fold_kingdom_detail,
-        "subspecies": _fold_subspecies_detail,
-    }
+    folds = {"alliance": _fold_alliance_detail, "city": _fold_city_detail, "kingdom": _fold_kingdom_detail, "subspecies": _fold_subspecies_detail}
     for tier, block in blocks.items():
         if not block:
             continue

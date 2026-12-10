@@ -56,14 +56,7 @@ def _build_identity(alliance: dict, ctx: dict) -> dict:
 
 # The realms bound by it, weightiest first. Always named in full: four crowns at most in practice, and each is a tag the chronicler will want.
 def _build_kingdoms(members: set[int], ctx: dict) -> list[dict]:
-    out = [
-        {
-            "id": kid,
-            "name": (ctx["kingdoms_by_id"].get(kid) or {}).get("name"),
-            "pop": ctx["populations_by_kingdom"][kid],
-        }
-        for kid in members
-    ]
+    out = [{"id": kid, "name": (ctx["kingdoms_by_id"].get(kid) or {}).get("name"), "pop": ctx["populations_by_kingdom"][kid]} for kid in members]
     return sorted(out, key=lambda k: (-k["pop"], k["id"]))
 
 

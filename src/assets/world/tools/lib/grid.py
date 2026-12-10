@@ -17,24 +17,10 @@ _BLOCKS = frozenset(
 )
 
 # Soil gradients (`low`/`high`) and water depths (`shallow`/`coastal`/`deep`). Other kinds encode their verticality in the kind itself.
-_ELEVATION_BY_BASE = {
-    "close_ocean": "coastal",
-    "deep_ocean": "deep",
-    "shallow_waters": "shallow",
-    "soil_high": "high",
-    "soil_low": "low",
-}
+_ELEVATION_BY_BASE = {"close_ocean": "coastal", "deep_ocean": "deep", "shallow_waters": "shallow", "soil_high": "high", "soil_low": "low"}
 
 # WB's frozen forms, what each tile turns to when it freezes (`TileLibrary`, `freeze_to_id`) — snow and ice, never a biome (`TopTileLibrary.setSnow`).
-_FROST_BY_TOP = {
-    "frozen_high": "snow",
-    "frozen_low": "snow",
-    "ice": "ice",
-    "snow_block": "snow",
-    "snow_hills": "snow",
-    "snow_sand": "snow",
-    "snow_summit": "snow",
-}
+_FROST_BY_TOP = {"frozen_high": "snow", "frozen_low": "snow", "ice": "ice", "snow_block": "snow", "snow_hills": "snow", "snow_sand": "snow", "snow_summit": "snow"}
 
 # Base tile names whose `tile_kind` doesn't follow a prefix rule (`soil_*` → plain, `lava*` → lava, `pit_*` → pit) or a suffix rule (`*:road`, `*:field`).
 _KIND_BY_BASE = {
@@ -49,14 +35,7 @@ _KIND_BY_BASE = {
 }
 
 # Tile name → WB `TileLayerType`, extracted from `Assembly-CSharp.dll` (TileType init).
-_LAYER_BY_TILE = {
-    "close_ocean": "Ocean",
-    "deep_ocean": "Ocean",
-    "grey_goo": "Goo",
-    "mountains": "Block",
-    "shallow_waters": "Ocean",
-    "summit": "Block",
-}
+_LAYER_BY_TILE = {"close_ocean": "Ocean", "deep_ocean": "Ocean", "grey_goo": "Goo", "mountains": "Block", "shallow_waters": "Ocean", "summit": "Block"}
 
 
 # Each row's RLE, its tile ids paired with its run lengths — the module's one and only reading of the grid's own shape.

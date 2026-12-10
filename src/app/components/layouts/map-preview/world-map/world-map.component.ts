@@ -91,11 +91,9 @@ export class WorldMapComponent {
       ...areas('lake', lakes),
       ...areas('river', rivers),
       ...areas('sea', seas),
-      ...Object.entries(places.places)
-        .filter(([, spot]) => isKnown(spot.chapter))
-        .map(([name, spot]): MapPin => ({
-          ...this._at(spot.heart, extent), emoji: spot.emoji, key: `spot-${name}`, kind: 'spot', name, spotKind: spot.kind,
-        })),
+      ...Object.entries(places.places).filter(([, spot]) => isKnown(spot.chapter)).map(([name, spot]): MapPin => ({
+        ...this._at(spot.heart, extent), emoji: spot.emoji, key: `spot-${name}`, kind: 'spot', name, spotKind: spot.kind,
+      })),
     ];
   });
   // The share of its font a name keeps to stay inside the map, centred on its point and `_gap` off its edge — only those that would spill over, once drawn.

@@ -61,9 +61,7 @@ export const CUMULATIVE_STATS: { icon?: string; key: CumulativeStat; label: stri
 ];
 
 // The one clan a settlement/realm panel names in its « Palmarès », out of the three `leaders.clans` rankings Python emits.
-export const LEADER_CLAN_ROWS: { icon: string; key: 'pop'; label: string }[] = [
-  { icon: 'assets/img/world/clans.png', key: 'pop', label: 'ui_leading_clan' },
-];
+export const LEADER_CLAN_ROWS: { icon: string; key: 'pop'; label: string }[] = [{ icon: 'assets/img/world/clans.png', key: 'pop', label: 'ui_leading_clan' }];
 
 // The world « Palmarès », one table per group: a soul's feats and age, then its skills (in `SKILL_STATS` order); the parent species ahead of its lineages.
 export const LEADER_GROUPS: LeaderGroupConfig[] = [

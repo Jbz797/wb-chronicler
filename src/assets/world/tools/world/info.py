@@ -13,12 +13,7 @@ lazy from collections.abc import Mapping
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "lib"))
 
-from actor_stats import (
-    build_actor_stats_context,
-    compute_actor_stats,
-    equipment_power,
-    kept_statuses,
-)
+from actor_stats import build_actor_stats_context, compute_actor_stats, equipment_power, kept_statuses
 from grid import frozen_tally
 from shared import (
     MIN_RANK_PEERS,

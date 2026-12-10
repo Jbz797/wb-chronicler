@@ -218,14 +218,7 @@ _NUTRITION_MAX = 100  # WB `ActorAsset.nutrition_max`, left at its default by ev
 _OPPOSITE = {(1, 0): "left", (-1, 0): "right", (0, 1): "up", (0, -1): "down"}
 _RARITY_POINTS = {"Epic": 3, "Legendary": 4, "Normal": 1, "Rare": 2}  # WB's own ladder, weighing a carried arsenal into the « puissance » gauge.
 
-_RENAMES = {
-    "damage": "damage_max",
-    "health": "health_max",
-    "mana": "mana_max",
-    "mutation": "max_mutations",
-    "offspring": "max_children",
-    "stamina": "stamina_max",
-}
+_RENAMES = {"damage": "damage_max", "health": "health_max", "mana": "mana_max", "mutation": "max_mutations", "offspring": "max_children", "stamina": "stamina_max"}
 
 _SEX_GENES = {"bonus_female": "female", "bonus_male": "male"}  # `GeneAsset.is_bonus_male`/`is_bonus_female` — the block each one feeds.
 _SIDE = {(1, 0): "right", (-1, 0): "left", (0, 1): "down", (0, -1): "up"}

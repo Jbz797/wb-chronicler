@@ -16,13 +16,7 @@ export interface HullCount { total: number }
 // The standout clan and souls of any body that rosters people, absent below five members — and every entry optional besides: no killer, no `kills` key.
 export interface Leaders {
   clans?: { pop?: EntityReference };
-  persons?: {
-    kills?: PersonReference;
-    level?: PersonReference;
-    money?: PersonReference;
-    oldest?: PersonReference;
-    renown?: PersonReference;
-  };
+  persons?: { kills?: PersonReference; level?: PersonReference; money?: PersonReference; oldest?: PersonReference; renown?: PersonReference };
 }
 
 // A clan, a culture, a family, a tongue and a biology answer the same shape, served by one resolver — structural, since naming them would reach into `types.ts`.

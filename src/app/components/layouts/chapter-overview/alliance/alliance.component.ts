@@ -12,15 +12,7 @@ import { KingdomTagComponent, PersonTagComponent } from '../tags';
 
 @Component({
   selector: 'app-alliance',
-  imports: [
-    BreakdownComponent,
-    KingdomTagComponent,
-    LeadersComponent,
-    NzDescriptionsModule,
-    PersonTagComponent,
-    RankedStatComponent,
-    TranslatePipe,
-  ],
+  imports: [BreakdownComponent, KingdomTagComponent, LeadersComponent, NzDescriptionsModule, PersonTagComponent, RankedStatComponent, TranslatePipe],
   templateUrl: './alliance.component.html',
 })
 export class AllianceComponent {

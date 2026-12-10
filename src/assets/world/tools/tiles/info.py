@@ -123,14 +123,7 @@ def _build_context(save: dict, save_path: Path, sections: set[str], coords: list
     wanted = set(coords)
 
     # `actors_by_pos` alone takes a factory: it is the one filled per actor, where the others are assigned whole once their section asks for them.
-    ctx: dict = {
-        "actors_by_pos": defaultdict(list),
-        "cities_by_id": {},
-        "grid": {},
-        "ground_by_pos": {},
-        "kingdoms_by_id": {},
-        "tile_map": save["tileMap"],
-    }
+    ctx: dict = {"actors_by_pos": defaultdict(list), "cities_by_id": {}, "grid": {}, "ground_by_pos": {}, "kingdoms_by_id": {}, "tile_map": save["tileMap"]}
 
     if "actors" in sections:
         for a in save.get("actors_data") or []:
