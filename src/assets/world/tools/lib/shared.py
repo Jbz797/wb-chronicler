@@ -1070,18 +1070,18 @@ def entity_ref(entity_id: int | None, by_id: dict) -> dict | None:
     return None if entity is None else {"id": entity_id, "name": entity.get("name")}
 
 
-# One equipped-or-racked item as both tiers report it: provenance (`by`/`from`), wear, kills, and its stats already folded with the modifiers' bonuses.
-def equipment_entry(item: dict, item_stats: dict, mod_stats: dict, world_time: float, described: bool = False) -> dict:
+# One equipped-or-racked item as both tiers report it: provenance (`by`/`from`/`made`), wear, kills, and its stats already folded with the modifiers' bonuses.
+def equipment_entry(item: dict, item_stats: dict, mod_stats: dict, described: bool = False) -> dict:
     mods = sorted(item.get("modifiers") or [])
     asset_id = item["asset_id"]
     return {
-        "age": years_since(created, world_time) if (created := item.get("created_time")) is not None else None,  # WB: « created N years ago »
         "asset_id": asset_id,
         "by": item.get("by"),
         "durability": item.get("durability"),
         "from": item.get("from"),
         "id": item["id"],
         "kills": item.get("kills") or None,  # a nought goes with the blanks around it: `_strip_none` drops `None`, never 0
+        "made": entity_born(item) if item.get("created_time") is not None else None,  # its month, where WB says « created N years ago »: a birth to set it against
         "modifiers": mods,
         "name": item.get("name"),
         "rarity": equipment_rarity(mods),

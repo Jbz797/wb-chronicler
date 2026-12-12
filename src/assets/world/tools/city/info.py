@@ -347,7 +347,7 @@ def _build_gear(city: dict, ctx: dict, requested: str | None) -> dict:
     racks = {}
     for rack, field in EQUIPMENT_RACKS.items():
         stored = (ctx["items_by_id"].get(iid) for iid in storage.get(field) or [])
-        racks[rack] = sorted((equipment_entry(i, item_stats, mod_stats, ctx["world_time"]) for i in stored if i is not None), key=lambda i: i["id"])
+        racks[rack] = sorted((equipment_entry(i, item_stats, mod_stats) for i in stored if i is not None), key=lambda i: i["id"])
     return {"racks": racks, "total": total}
 
 

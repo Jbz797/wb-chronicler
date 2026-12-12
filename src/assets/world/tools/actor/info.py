@@ -91,7 +91,6 @@ from shared import (
     kept_city_since,
     kept_deaths,
     kept_lover_since,
-    latest_chapter,
     life_stage,
     light,
     load_data,
@@ -494,19 +493,19 @@ def _build_context(save: dict, save_path: Path) -> dict:
     }
 
 
-# Each carried item — provenance, wear, kills, stats folded — by id; the weapon a body arrived with says `with_bearer`, WB backdating its age by ten years
+# Each carried item — provenance, wear, kills, stats folded — by id; the weapon a body arrived with says `with_bearer`, WB backdating its making by ten years
 def _build_gear(actor: dict, ctx: dict) -> list:
     item_stats = ctx["equipment"]["items"]
     mod_stats = ctx["equipment"]["modifiers"]
-    world_time, arrived = ctx["world_time"], float(actor.get("created_time") or 0)
+    arrived = float(actor.get("created_time") or 0)
     gear = []
     for iid in actor.get("saved_items") or []:
         if (item := ctx["items_by_id"].get(iid)) is None:
             continue
-        entry = equipment_entry(item, item_stats, mod_stats, world_time, described=True)
+        entry = equipment_entry(item, item_stats, mod_stats, described=True)
         # Exactly its bearer's arrival less the backdate, the save's floats drifting in the sixth place: proof, where a mere `by` left blank is not.
         if (created := item.get("created_time")) is not None and abs(float(created) + _ISSUE_BACKDATE - arrived) < 0.01:
-            entry["age"], entry["with_bearer"] = None, True
+            entry["made"], entry["with_bearer"] = None, True
         gear.append(entry)
     return sorted(gear, key=lambda i: i["id"])
 
@@ -955,8 +954,8 @@ def _crafted(actor_id: int, ctx: dict, requested: str | None) -> dict | None:
     item_stats, mod_stats = ctx["equipment"]["items"], ctx["equipment"]["modifiers"]
     rows = []
     for item in made:
-        entry = equipment_entry(item, item_stats, mod_stats, ctx["world_time"])
-        rows.append({key: entry[key] for key in ("age", "asset_id", "id", "name", "rarity")} | held.get(item["id"], {}))
+        entry = equipment_entry(item, item_stats, mod_stats)
+        rows.append({key: entry[key] for key in ("asset_id", "id", "made", "name", "rarity")} | held.get(item["id"], {}))
     if not wants_detail(requested, len(rows)):
         return light({"latest": rows[-1], "total": len(rows)}, withheld=True)
     return {"all": rows, "total": len(rows)}
@@ -982,7 +981,7 @@ def _dead_answer(dead: dict, ctx: dict, save: dict, sections: tuple, requested: 
     named = requested not in (None, "full")
     if lost := [section for section in sections if section not in _DEAD_SECTIONS] if named else []:
         # What the register drops, the last save that saw it alive still holds: its gear, its stats — as they stood then, not on the day it fell
-        last = next((n for n, bodies in reversed(_chapter_statuses(upto)) if dead["id"] in bodies), None)
+        last = _last_seen(dead["id"], upto)
         then = f"; as last seen alive: `actor/info.py {dead['id']} {','.join(lost)} C{last}`" if last else ""
         print(f"✗ {named_body(dead)} is dead: it keeps {', '.join(f'`{s}`' for s in _DEAD_SECTIONS)} — not {', '.join(lost)}{then}", file=sys.stderr)
         if len(lost) == len(sections):
@@ -1119,11 +1118,15 @@ def _land_of(body: dict, ctx: dict) -> int | str:
 
 # A dead body as the last chapter save to hold it alive knew it, with that save — its town and mate, which the register keeps none of; `None` if none did.
 def _last_alive(dead_id: int, upto: int) -> tuple[dict, dict] | None:
-    # Found in the chapters' pickled roll first, so only the one save that held it is opened
-    if (last := next((n for n, bodies in reversed(_chapter_statuses(upto or latest_chapter())) if dead_id in bodies), None)) is None:
+    if (last := _last_seen(dead_id, upto)) is None:  # found in the chapters' pickled roll first, so only the one save that held it is opened
         return None
     save = load_save(SAVES_DIR / f"C{last}" / "map.wbox")
     return next(actor for actor in save.get("actors_data") or [] if actor["id"] == dead_id), save
+
+
+# The last chapter whose save held the body alive, off the pickled roll of statuses: `None` if none did.
+def _last_seen(dead_id: int, upto: int) -> int | None:
+    return next((n for n, bodies in reversed(_chapter_statuses(upto)) if dead_id in bodies), None)
 
 
 # A word a `--to` list cannot hold: an id, the fire, every land or a place's name — each a goal aimed at by its own `--to`; a ground never is.
