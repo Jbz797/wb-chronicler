@@ -1,8 +1,8 @@
 # 🧰 Outils du chroniqueur
 
-<p class="metadata">Date de mise à jour : 03/12/26 11:43</p>
+<p class="metadata">Date de mise à jour : 13/12/26 13:00</p>
 
-Chaque outil : `python tools/<nom>/info.py [arg] [sections] [C<n>]`, sortie JSON ou un `✗` seul sur stderr, qui refuse l'appel ou dit qu'il n'y a rien (`no … in this world` est une réponse, pas une panne) ; une réponse partielle dit là, d'un `⚠`, ce qu'elle laisse, son JSON entier sur stdout, et une ligne `·` informe sans rien retirer ; citée en abrégé : `kingdom … metadata`.
+Chaque outil : `python tools/<nom>/info.py [arg] [sections] [C<n>]`, sortie JSON ou un `✗` seul sur stderr, qui refuse l'appel ou dit qu'il n'y a rien (`no … in this world` est une réponse, pas une panne) ; une réponse partielle dit là, d'un `⚠`, ce qu'elle laisse, son JSON entier sur stdout, qu'un `2>&1` rendrait illisible à un parseur, et une ligne `·` informe sans rien retirer ; citée en abrégé : `kingdom … metadata`.
 
 - **Un champ absent vaut rien** : un compte à 0, un drapeau faux, une liste ou un bloc vides se taisent, sauf où une glose dit le contraire ; absents, `gen`, `level`, `past_chiefs` valent 1, une taxe `normal` ; sauf sous `--roster … --with`, qui chasse du socle autant de champs qu'il en ajoute : omis, pas nuls.
 - **Ce que fixe un filtre** (`land:<id>`, un seul `type:`, `--actor`…) ne se répète pas : un champ absent y vaut le filtre.
