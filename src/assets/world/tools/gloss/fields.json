@@ -185,7 +185,7 @@
   "city.metadata": "La fiche de la cité ; son effectif est à `pop` (`metadata,pop` en un appel).",
   "city.metadata.attractivity": "Les corps venus (entrés, d'une autre cité, appelés par son feu), moins ceux partis vivants ; le fondateur à part ; sous 0, la cité se vide.",
   "city.metadata.besieged_by": "La couronne dont l'armée l'assiège ; à sa prise (`wiki:War` § Village Capture (may be outdated)), un roi qui y vit fuit, sans cité.",
-  "city.metadata.heir": "Qui WB ferait chef si le poste s'ouvrait (`wiki:Clans`) ; omis s'il tirerait au sort.",
+  "city.metadata.heir": "Le chef que WB nommerait : un sujet à clan du royaume, hors rois et chefs, clan royal d'abord, selon sa culture ; deux cités peuvent nommer le même ; omis au sort.",
   "city.metadata.kingdom_since": "Le mois où la cité est passée sous sa bannière, prise ou ralliée ; absent, elle n'a jamais changé de main ; le journal de WB n'en garde rien, ni l'ancien maître.",
   "city.metadata.migrants": "Ce qui retient la loi d'en amener (`wiki:World_Laws`) ; rien : `soon`, son prochain tour approche, `later`, il n'approche pas encore, pas un manque.",
   "city.metadata.tax_local": "Part du butin qu'un habitant verse au maire, `high` ou `low`, omise au taux moyen (`wiki:Economy`) ; ce que le maire verse au roi : `tax_tribute`.",
