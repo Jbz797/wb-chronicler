@@ -121,6 +121,7 @@ _GONE_FIELDS = (
 _HELD = ("army", "city", "clan", "culture", "family", "home", "kingdom", "language", "lover", "religion")
 
 _HELD_FIELDS = {"home": "homeBuildingID", "lover": "lover"}  # the held a body keeps apart from its ties, by its field: a roof, a mate
+ISLET = "islet"  # where `roster` says a body stands, or stood, on an islet too small to count — `WATER` where it floats
 
 # What `--with` reads off the body and its ground, a line's own fields among them, its tile as `metadata` gives it, its lineage by id: `subspecies --roster` names it
 _KEPT_FIELDS = (
@@ -187,14 +188,13 @@ _MEMBERSHIPS = {
     "war": ("wars", None),  # its two camps, each body by the crown it serves
 }
 
-_ONE_BODY = re.compile(r"(?:actor:|id:)?(\d+)")  # a body by its id, as `--rank` takes one: `--filter` narrows a roll, one body is `actor`'s
+_ONE_BODY = re.compile(r"(?:actor:)?(\d+)")  # a body by its id, as `--rank` takes one: `--filter` narrows a roll by `id:`, one body is `actor`'s
 _RANKED_KEPT = ("age_overgrowth", "gen")  # the figures among a body's kept fields `--rank` reads, every other a word or an id
 _SINCE_PARTS = ("arrived", "died", "grew", "left", "moved")  # what a `--since` roll files a body under, `left` an entity's alone
 _TALLIES = ("births", "kills", "level", "loot", "money", "renown")  # what `has:` and `lacks:` weigh: a body's own counters, named as `actor … stats` names them
 _TIES = ("city", "clan", "culture", "family", "kingdom", "language", "religion")  # what `--with` names a body's ties by, `{id, name}` as `actor … metadata` does
 _TOP_MEASURES = tuple(sorted((*SKILLS, *_TALLIES, "age", "crafted", "equipment_power")))  # what `--rank` ranks by: a counter, a skill, an arsenal, age, work
 
-ISLET = "islet"  # where `roster` says a body stands, or stood, on an islet too small to count — `WATER` where it floats
 WATER = "water"  # where `roster` says a body stands, or stood, afloat — off every land, as `ISLET` is, but in the sea or a lake
 
 
@@ -214,9 +214,9 @@ def _asked_fields(actor: dict, here: int | str, fields: list[str], ctx: dict, se
         "at": lambda: tile_text(*actor_xy(actor)),
         "beside_building": lambda: whereabouts(actor, ctx["buildings_by_id"], ctx["built"])["beside_building"],  # the second ring of `in_building`
         "born": lambda: entity_born(actor),
-        "camp": lambda: ctx["camp"](actor),  # its side in the war filtered on
         # Its lineage's own line, as on the roll: none to come where it never bears
         "breeds_on": lambda: crossed_on(actor, breeding) if age < (breeding := breeding_age(actor, ctx)) and fertile(lineage) else None,
+        "camp": lambda: ctx["camp"](actor),  # its side in the war filtered on
         "city_since": lambda: kept_city_since(actor),
         "crafted": lambda: ctx["made"][actor["id"]],  # the world's items it made, as `actor … ranks` counts them
         "gen": lambda: int(actor.get("generation") or 1),
@@ -254,31 +254,33 @@ def _build_roster(
     save: dict,
     save_path: Path,
     island_of: TileIslands,
+    *,
+    bar: str | None,
+    barred: bool,
+    born: tuple[str, float, float] | None,
+    bred: bool,
+    cause: str | None,
+    entities: list[tuple[str, int | str]],
+    fields: list[str],
+    gear: str | None,
+    has: str | None,
+    ids: frozenset[int] | None,
     kinds: set[str] | None,
-    trait: str | None,
+    lacks: str | None,
     lands: frozenset[int | str] | None,
-    since: str | None,
     later: list[dict],
+    limit: int | None,
+    near: tuple[tuple[int, int], int | None] | None,
+    patch: set[tuple[int, int]] | None,
     sapient: bool | None,
     settle: bool,
-    barred: bool,
-    bred: bool,
-    patch: set[tuple[int, int]] | None,
+    since: str | None,
+    stage: frozenset[str] | None,
     status: str | None,
     task: str | None,
-    has: str | None,
-    lacks: str | None,
-    top: str | None,
-    limit: int | None,
-    entities: list[tuple[str, int | str]],
-    near: tuple[tuple[int, int], int | None] | None,
-    fields: list[str],
-    stage: frozenset[str] | None,
-    born: tuple[str, float, float] | None,
     told_parts: frozenset[str],
-    cause: str | None,
-    gear: str | None,
-    bar: str | None,
+    top: str | None,
+    trait: str | None,
 ) -> list[dict] | dict:
     earlier, was = _then(since) if since else (None, None)
     # Each body's stage then, under `--since`: one that grew from a child to a teen changed as one that changed land did
@@ -289,6 +291,8 @@ def _build_roster(
     # Crowned after the earlier save and dead before this one: no save held them king, the log alone did
     fallen = _fallen_kings(save, earlier) if earlier is not None and ("job", "king") in entities else {}
     belonged = _belongs(earlier, entities, fallen) if earlier is not None else belongs  # the same ties read off the earlier save, a pact's crowns as they stood
+    if ids:  # `id:` narrows as an entity does, alive or fallen, and shapes no line
+        belongs, belonged = _only(ids, belongs), _only(ids, belonged)
     # A war's dead are weighed by their crown at death and their killer's, not by a save that saw them: `_war_side` keeps them, the other ties alone sift
     war_id = dict(entities).get("war")
     camps = war_camps(index_by_id(save.get("wars") or []).get(war_id) or {}) if war_id is not None else None
@@ -432,6 +436,7 @@ def _build_roster(
         mourned = True
         standing = partial(stands_on, island_of=island_of, grid=grid, names=save["tileMap"])  # where each died, on today's map
         sifted = belonged if war_id is None else _belongs(earlier, [tie for tie in entities if tie[0] != "war"], fallen)
+        sifted = _only(ids, sifted) if ids and war_id is not None else sifted
         gone = _gone_since(save, earlier, later, kinds, trait, asked, sapient, bred, sifted, stage, standing, fields, born, driven)
         if gone and (unborne := [field for field in fields if field not in _GONE_FIELDS]):  # a stale save's figure would read as the dead's: said, not dropped
             told = ", ".join(f"`{field}`" for field in unborne)
@@ -555,7 +560,11 @@ def _filter_arg(value: str) -> dict[str, frozenset]:
         if body := _ONE_BODY.fullmatch(word):
             raise argparse.ArgumentTypeError(f"`{word}` filters nothing — one body is `actor {body[1]}`, the bodies nearest it `--rank actor:{body[1]}`")
         key, colon, said = word.partition(":")
-        if re.fullmatch(r"land:\d+|islets?|water", word):  # a land `land:<id>`, as `--to` names one, the islets a body stands on one of, the water
+        if key == "id":  # `id:4098,5036`: the bodies asked by name, a roll's lines instead of as many sheets
+            if not (ids := said.split(",")) or not all(each.isdigit() for each in ids):
+                raise argparse.ArgumentTypeError(f"`{word}` — `id:` takes ids, `id:4098,5036`")
+            taken["id"].update(map(int, ids))
+        elif re.fullmatch(r"land:\d+|islets?|water", word):  # a land `land:<id>`, as `--to` names one, the islets a body stands on one of, the water
             taken["land"].add(int(said) if colon else ISLET if word.startswith("islet") else word)
         elif colon and key not in _MEMBERSHIPS and key not in _KEYED and any(said in words for words in groups.values()):  # `job:warrior`: its bare form told
             raise argparse.ArgumentTypeError(f"`{word}` filters nothing — the word alone: `{said}`")
@@ -564,7 +573,7 @@ def _filter_arg(value: str) -> dict[str, frozenset]:
         elif group := next((name for name, words in groups.items() if word in words), None):
             taken[group].add(word)
         else:  # every word and key in `gloss actor.roster`, the closest few offered
-            known = [*(word for words in groups.values() for word in words), "islets", "land:", "water", *(f"{key}:" for key in (*_MEMBERSHIPS, *_KEYED))]
+            known = [*(word for words in groups.values() for word in words), "id:", "islets", "land:", "water", *(f"{key}:" for key in (*_MEMBERSHIPS, *_KEYED))]
             raise argparse.ArgumentTypeError(f"`{word}` filters nothing{_guessed(word, known)}")
     return {group: frozenset(values) for group, values in taken.items()}
 
@@ -746,6 +755,11 @@ def one_kind(kinds: Collection[str] | None) -> bool:
     return kinds is not None and len(kinds) == 1
 
 
+# A body test narrowed to the ids `id:` asked: the others fail it whatever else they pass.
+def _only(ids: frozenset[int], test: Callable[[dict], bool]) -> Callable[[dict], bool]:
+    return lambda actor: actor["id"] in ids and test(actor)
+
+
 # `--rank`'s figure of a body: a counter, the age or the work as `_held` weighs them, a kept figure as `--with` reads it, else one of its stats.
 def _rank_figure(actor: dict, top: str, ctx: dict, seen: set[str]) -> float:
     if top in _TOP_MEASURES:
@@ -875,12 +889,7 @@ def roster_main(argv: list[str]) -> int:
     parser.add_argument("--filter", action="append", type=_filter_arg, metavar="word|key:value,…")  # repeated, each narrows further
     parser.add_argument("--limit", type=limit_arg, metavar="n|all")
     parser.add_argument("--rank", dest="top", metavar="measure|x,y|actor:<id>")
-    parser.add_argument(
-        "--with",
-        action="append",  # repeated, each adds its fields: a second never drops the first unheard
-        dest="fields",
-        metavar="field,…",
-    )
+    parser.add_argument("--with", action="append", dest="fields", metavar="field,…")  # repeated, each adds its fields: a second never drops the first unheard
     args = parser.parse_args(argv)
     picked: defaultdict[str, frozenset] = defaultdict(frozenset)
     for taken in args.filter or ():
@@ -929,7 +938,8 @@ def roster_main(argv: list[str]) -> int:
     if args.top in _KEPT_FIELDS and args.top not in (*_RANKED_KEPT, *_TOP_MEASURES):
         print(f"✗ `{args.top}` is no figure to rank — `--with {args.top}` shows it on each line", file=sys.stderr)
         return 2
-    limit = LIMIT if args.limit is None else args.limit or None  # `all` read as 0: every line
+    ids = picked["id"] or None
+    limit = None if args.limit is None and ids else LIMIT if args.limit is None else args.limit or None  # `all` read as 0; bodies asked by id, all of them
     entities = [(kind, entity_id) for kind in _MEMBERSHIPS if (entity_id := getattr(args, kind)) is not None] + ([("job", args.job)] if args.job else [])
     if not entities:  # none to leave: `left` refused if named, else dropped from the default parts
         if "left" in (asked_parts or ()):
@@ -1018,31 +1028,32 @@ def roster_main(argv: list[str]) -> int:
             save,
             save_path,
             island_of,
-            kinds,
-            args.trait,
-            args.lands,
-            since,
-            later,
-            True if args.sapient else False if args.beasts else None,
-            args.settle,
-            args.barred,
-            args.bred,
-            patch,
-            args.status,
-            args.task,
-            args.has,
-            args.lacks,
-            args.top,
-            limit,
-            entities,
-            near,
-            fields,
-            args.stage,
-            args.born,
-            told_parts,
-            args.died_of,
-            args.gear,
-            args.bar,
+            bar=args.bar,
+            barred=args.barred,
+            born=args.born,
+            bred=args.bred,
+            cause=args.died_of,
+            entities=entities,
+            fields=fields,
+            gear=args.gear,
+            has=args.has,
+            ids=ids,
+            kinds=kinds,
+            lacks=args.lacks,
+            lands=args.lands,
+            later=later,
+            limit=limit,
+            near=near,
+            patch=patch,
+            sapient=True if args.sapient else False if args.beasts else None,
+            settle=args.settle,
+            since=since,
+            stage=args.stage,
+            status=args.status,
+            task=args.task,
+            told_parts=told_parts,
+            top=args.top,
+            trait=args.trait,
         )
     except ValueError as e:  # a field `--with` asks that no body of the roll carries
         print(e, file=sys.stderr)
@@ -1050,5 +1061,7 @@ def roster_main(argv: list[str]) -> int:
     if not roster:  # a filter nothing answers, never a silent `{}`
         print(_nobody(args, kinds, save, since, told_parts), file=sys.stderr)
         return 1
+    if ids and (unseen := sorted(ids - {a["id"] for a in save.get("actors_data") or []} - (set(kept_deaths(save)) if since else set()))):
+        print(f"✗ no living body {', '.join(map(str, unseen))} — `actor <id>` tells a dead one", file=sys.stderr)  # the others answered: said beside them
     emit(roster)
     return 0

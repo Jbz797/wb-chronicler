@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 
-# Reads the official WorldBox wiki through its MediaWiki API, the one door its 403 leaves open. User-facing docs: `docs/chronicler.md` § « Accès au wiki WorldBox ».
+# Reads the official WorldBox wiki through its MediaWiki API, the one door its 403 leaves open. User docs: `docs/chronicler.md` § « Accès au wiki WorldBox ».
 # `<Page>` prints its wikitext, a redirect followed to the section it names; `--entry <name>` the table rows naming it, cell by cell, else list items opening on it;
 # `--list [word]` its titles, every batch of the listing walked, filtered on a word when one is given; `--search <words>` the pages whose text holds them.
 # A page past `_OUTLINE` prints its sections and their sizes instead, `--section <title>` reading one whole.
 
+import contextlib
 import html
 import json
 import re
@@ -21,7 +22,7 @@ _API = "https://the-official-worldbox-wiki.fandom.com/api.php"
 _BATCH = 500  # the most titles one `allpages` call hands back
 _CELL_ATTRS = re.compile(r'^\s*(?:[\w-]+\s*=\s*"[^"]*"\s*)+\|(?!\|)')  # `| style="…" | text`: a cell's own styling, before its single pipe
 _CHANGELOG = re.compile(r"^\d+\.\d")  # a version's release notes, `0.7.0 - Crabs and Sorcery`: the game's history, never its rules as they stand
-_FOUND = 10  # pages `--search` hands back, best first: past them the wiki only grazes the words
+_FOUND = 10  # pages `--search` hands back, best first, and titles offered for a page not found: past them the words are only grazed
 _HEADERS = {"User-Agent": "Mozilla/5.0"}  # the wiki turns away a request that names no browser, 403 and nothing else
 _LABEL_WORDS = 3  # words past which a cell is prose, not a label: « Spore », « Mushroom Production »
 _OUTLINE = 8000  # characters past which a page prints its sections, one read by `--section`: Culture Traits runs 35 000, a few hundred of them asked
@@ -120,6 +121,11 @@ def _titles() -> list[str]:
             return titles
 
 
+# The titles holding a word, case aside: `--list` prints them all, a page not found is offered a few.
+def _titles_with(word: str) -> list[str]:
+    return [title for title in _titles() if word.casefold() in title.casefold()]
+
+
 def main(argv: list[str]) -> int:
     parser = arg_parser(prog="wiki/info.py")
     parser.add_argument("page", nargs="?")
@@ -134,7 +140,7 @@ def main(argv: list[str]) -> int:
     page = (args.page or "").removeprefix("wiki:")  # the docs write a page as `wiki:<Page>`, and that prefix is no part of its title
     try:
         if args.list is not None:
-            print("\n".join(title for title in _titles() if args.list.lower() in title.lower()))
+            print("\n".join(_titles_with(args.list)))
             return 0
         if args.search:
             hits = _ask({"action": "query", "list": "search", "srsearch": args.search, "srwhat": "text", "srlimit": _BATCH})["query"]["search"]
@@ -148,8 +154,12 @@ def main(argv: list[str]) -> int:
     except OSError as e:  # `URLError` for a refused call, a bare `TimeoutError` for an answer that stalls midway: urllib wraps the first kind only
         print(f"✗ the wiki did not answer: {getattr(e, 'reason', e)} — try again", file=sys.stderr)
         return 1
-    if "error" in answer:
-        print(f"✗ no page `{page}` — `--list <word>` finds its title", file=sys.stderr)
+    if "error" in answer:  # the titles holding the words asked, `Cold One` in `Cold Ones`: offered, never opened in its stead
+        near: list[str] = []
+        with contextlib.suppress(OSError):  # a wiki that stops answering here still leaves the refusal
+            near = [title for title in _titles_with(page) if not _CHANGELOG.match(title)][:_FOUND]
+        told = f"near it: {', '.join(f'`{title}`' for title in near)}" if near else "`--list <word>` finds its title"
+        print(f"✗ no page `{page}` — {told}", file=sys.stderr)
         return 1
     parsed = answer["parse"]
     wikitext, sections = parsed["wikitext"]["*"], parsed.get("sections") or []

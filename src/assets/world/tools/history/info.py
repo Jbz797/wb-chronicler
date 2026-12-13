@@ -82,6 +82,7 @@ _FOUNDED = {
 }
 
 _LIMIT = 10  # the lines `dead_kingdoms`, `founded`, `log` and `rulers` give unless `--limit` says otherwise: the latest, the cut told beside
+_LOG_FAMILIES = {"disaster": "disaster_"}  # a `-t` word for every kind it opens: the world's disasters at once, each entry keeping its own
 _REIGN_EDGES = {"king_dead": "to", "king_killed": "to", "king_left": "to", "king_new": "from"}  # the log's ends of a reign, a flight none
 
 # WB's `world_statistics_beasts` walks every unit, the dying and the hulls with it, where `Actor.die` counts a death at the blow and none for a metamorphosis.
@@ -182,8 +183,8 @@ def _build_entity(conn: sqlite3.Connection, kind: str, entity_id: int, save: dic
         earlier = living is not None and chapter not in (None, last)  # the save in hand is the latest otherwise, and is not read twice
         ended = earlier and all(e.get("id") != entity_id for e in load_save(SAVES_DIR / last / "map.wbox").get(collection) or [])
         if living is not None and not ended:
-            now = f" — now: `{kind} {entity_id}`" if (Path(__file__).parents[1] / kind).is_dir() else ""  # its tool's state at the save, an army having none
-            return f"✗ {kind} {entity_id} has no year closed yet: a year's row is written as the next one opens{now}"
+            today = f" — now: `{kind} {entity_id}`" if (Path(__file__).parents[1] / kind).is_dir() else ""  # its tool's state at the save, an army having none
+            return f"✗ {kind} {entity_id} has no year closed yet: a year's row is written as the next one opens{today}"
         refusal = absent_entity(kind, collection, entity_id, last if ended else chapter)
         fall = " — its fall: `history dead_kingdoms`" if kind == "kingdom" else ""
         return f"{refusal} — WB keeps the years of the living alone{fall}" if " is gone " in refusal else refusal
@@ -247,23 +248,26 @@ def _build_founded(save: dict, since: str | None, actor: int | None, limit: int 
 
 # WB's own log up to the chapter, its bodies named by the save and the death register, its crowns by `crowns_named` — its latest `limit` entries.
 def _build_log(save: dict, since: str | None, actor: int | None, crown: int | None, event: str | None, limit: int | None) -> list[dict] | str:
-    if event and load_data("world-log.json")[event].get("never_written"):
-        return f"✗ WB never writes {event}: a rebellion logs `kingdom_new`, then its war (`war <id>`: `war_type: rebellion`); the count: `world … cumulative`"
+    prefix = _LOG_FAMILIES.get(event or "")
+    kind = None if prefix else event  # the one kind `-t` asked, a family asking several
+    if kind and load_data("world-log.json")[kind].get("never_written"):
+        return f"✗ WB never writes {kind}: a rebellion logs `kingdom_new`, then its war (`war <id>`: `war_type: rebellion`); the count: `world … cumulative`"
     start = _chapter_time(load_save(SAVES_DIR / since / "map.wbox")) if since else 0.0
-    if not (entries := _of_crown(log_entries(start, end := _chapter_time(save), actor, event), save, crown)):
+    entries = _of_crown(log_entries(start, end := _chapter_time(save), actor, kind), save, crown)
+    if not (entries := [entry for entry in entries if entry["event"].startswith(prefix)] if prefix else entries):
         asked = (f" since {since}" if since else "", " for that body" if actor is not None else "", " for that crown" if crown is not None else "")
         told = "✗ nothing logged" + "".join(asked) + (f" as {event}" if event else "")
         # A kind WB knows but this world never logged, told beside what it did log: the kind exists, its day has not come
         others = Counter(e["event"] for e in _of_crown(log_entries(start, end, actor, None), save, crown)) if event else None
-        return told + (" — logged here: " + ", ".join(f"{kind} {n}" for kind, n in sorted(others.items())) if others else "")
+        return told + (" — logged here: " + ", ".join(f"{logged} {n}" for logged, n in sorted(others.items())) if others else "")
     entries = _latest(entries, limit, "entries")
     persons, deaths = index_by_id(save.get("actors_data") or []), kept_deaths(save)
     crowns = crowns_named(save) if crown is None else {}  # `--kingdom` names none: its entries all hold the one crown it asked
     ended = _ended_wars(save)
     for entry in entries:
-        if (event or entry["event"]) == "diplomacy_war_ended" and (war := ended.get(((entry.get("names") or [None])[0], entry["date"]))):
+        if (kind or entry["event"]) == "diplomacy_war_ended" and (war := ended.get(((entry.get("names") or [None])[0], entry["date"]))):
             entry["war"] = {"id": war["id"], "name": war.get("name")}
-        if event:  # the one `-t` asked for, so no entry repeats it — nor the body `--actor` named
+        if kind:  # the one `-t` asked for, so no entry repeats it — nor the body `--actor` named
             entry.pop("event")
         if (unit := entry.pop("actor_id")) is not None and actor is None:
             entry["actor"] = alive_or_dead_ref(unit, persons, deaths)
@@ -354,6 +358,7 @@ def _build_world(conn: sqlite3.Connection, save: dict) -> list[dict]:
     return spans + timeline
 
 
+# A snake-cased column as `mapStats` names it: `houses_built` read as `housesBuilt`.
 def _camel(column: str) -> str:
     return re.sub(r"_(\w)", lambda m: m.group(1).upper(), column)
 
@@ -539,19 +544,19 @@ def _war_crowns(war: dict) -> set[int]:
     return {war.get("main_attacker"), war.get("main_defender"), *(kid for key in sides for kid in war.get(key) or [])} - {None}
 
 
-# A year as `--year` takes it, `y40`: the one row of `entity` or `world` that holds it.
-def _year_arg(value: str) -> int:
-    if not (found := re.fullmatch(r"y(\d+)", value)):
-        raise argparse.ArgumentTypeError(f"{value!r} is no year — `y40`")
-    return int(found[1])
-
-
 # A world row's states under `world`'s own names. WB's `vegetation` counts its trees in, where `snapshot` tells them apart — and a nought goes unsaid.
 def _world_states(row: dict) -> dict:
     states = {_WORLD_RENAMED.get(column, column): row[column] for column in _WORLD_STATES if row.get(column)}
     if (plants := states.pop("vegetation", 0) - states.get("trees", 0)) > 0:
         states["vegetation"] = plants
     return states
+
+
+# A year as `--year` takes it, `y40`: the one row of `entity` or `world` that holds it.
+def _year_arg(value: str) -> int:
+    if not (found := re.fullmatch(r"y(\d+)", value)):
+        raise argparse.ArgumentTypeError(f"{value!r} is no year — `y40`")
+    return int(found[1])
 
 
 def main(argv: list[str]) -> int:
@@ -569,7 +574,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--kingdom", type=int, metavar="id")
     parser.add_argument("--limit", type=limit_arg, metavar="n|all")
     kinds = sorted(load_data("world-log.json"))  # WB's own kinds of entry: a word outside them is a typo, refused with the list, never a quiet nothing
-    parser.add_argument("--type", "-t", choices=kinds, metavar="event")
+    parser.add_argument("--type", "-t", choices=sorted([*kinds, *_LOG_FAMILIES]), metavar="event")
     parser.add_argument("--year", type=_year_arg, metavar="y<n>")
     args = parser.parse_args(argv)
     if args.section not in _SECTIONS:
