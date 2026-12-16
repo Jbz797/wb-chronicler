@@ -5049,9 +5049,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-config-angular-strict@npm:22.8.18":
-  version: 22.8.18
-  resolution: "eslint-config-angular-strict@npm:22.8.18"
+"eslint-config-angular-strict@npm:22.8.19":
+  version: 22.8.19
+  resolution: "eslint-config-angular-strict@npm:22.8.19"
   dependencies:
     "@angular-eslint/builder": "npm:22.8.0"
     "@angular-eslint/eslint-plugin": "npm:22.8.0"
@@ -5070,7 +5070,7 @@ __metadata:
     eslint-plugin-toml: "npm:1.5.1"
     eslint-plugin-unicorn: "npm:81.0.2"
     eslint-plugin-yml: "npm:3.10.1"
-  checksum: 10c0/c58d510c7264666ffa13908daf47aea31122814c026502b91c9949af1e843edd60939115454a6a3fbb0e2c50d6b28057cc0286b22eaa8b9e2b583f21d248aed0
+  checksum: 10c0/4befe530faf282b89534c8cd060f01f224d15582de13c54c8cfc0d04efb792e8db8c64fefd41ed77b7c70983a5dbda2f93da81cfff2a85cd6c06c9a704978403
   languageName: node
   linkType: hard
 
@@ -10234,7 +10234,7 @@ __metadata:
     "@ngx-translate/core": "npm:18.1.0"
     chokidar: "npm:6.0.1"
     concurrently: "npm:10.1.0"
-    eslint-config-angular-strict: "npm:22.8.18"
+    eslint-config-angular-strict: "npm:22.8.19"
     less: "npm:4.9.1"
     marked: "npm:18.4.2"
     ng-zorro-antd: "npm:22.2.1"

@@ -58,7 +58,7 @@
     "@angular/compiler-cli": "22.3.3",
     "chokidar": "6.0.1",
     "concurrently": "10.1.0",
-    "eslint-config-angular-strict": "22.8.18",
+    "eslint-config-angular-strict": "22.8.19",
     "less": "4.9.1",
     "prettier": "3.10.3",
     "stylelint": "18.2.0",
