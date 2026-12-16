@@ -3,12 +3,13 @@
 //  · answers the reader's "new game" button, which needs a hand on the filesystem the browser will never have;
 //  · finds and records where WorldBox keeps its live save — the one path the whole toolchain hangs on, and the only thing that ever tied it to one OS.
 
-import { watch } from 'chokidar';
 import { readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { json } from 'node:stream/consumers';
+
+import { watch } from 'chokidar';
 
 const PORT = 4223; // `path.constant.ts` holds the reader's side of this
 const PROTON_SUFFIX = 'steamapps/compatdata/1206560/pfx/drive_c/users/steamuser/AppData/LocalLow/mkarpenko/WorldBox/saves';
@@ -58,6 +59,7 @@ const touch = async (file, note) => {
 
 // The reader's own side, on loopback and from a page served here: these routes erase a world and repoint the toolchain, so no other origin gets to ask.
 class LocalService {
+
   #routes;
 
   constructor(scout, store) {
@@ -71,6 +73,10 @@ class LocalService {
     };
   }
 
+  listen(port) {
+    createServer((request, response) => this.#handle(request, response)).listen(port, '127.0.0.1');
+  }
+
   // Only `POST /settings` carries one, and parsing an empty stream throws — so a body is read where one is expected and nowhere else.
   static async #body(request) {
     if (request.method !== 'POST') return {};
@@ -79,10 +85,6 @@ class LocalService {
     } catch {
       return {};
     }
-  }
-
-  listen(port) {
-    createServer((request, response) => this.#handle(request, response)).listen(port, '127.0.0.1');
   }
 
   // Answers in JSON whatever happens, the reader having no other way to tell a refused path from a service that never came up.
@@ -116,10 +118,12 @@ class LocalService {
       response.writeHead(500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: String(error) }));
     }
   }
+
 }
 
 // chokidar fires once per file, and a new chapter folder lands as a dozen of them — one rebuild answers them all.
 class RebuildTrigger {
+
   #debounceMs = 1000;
   #inodes = new Map();
   #ready = false;
@@ -128,7 +132,7 @@ class RebuildTrigger {
 
   start() {
     // The chronicle's own Git lives in `saves/` too, and the register of watches the reader never shows: neither is a chapter, each would wake a rebuild.
-    watch(SAVES, { alwaysStat: true, ignored: (file) => file.split(path.sep).includes('.git') || path.basename(file) === 'watches.md' })
+    watch(SAVES, { alwaysStat: true, ignored: file => file.split(path.sep).includes('.git') || path.basename(file) === 'watches.md' })
       .on('add', (file, stats) => this.#added(file, stats))
       .on('addDir', () => this.#ready && this.#schedule())
       .on('change', (file, stats) => this.#changed(file, stats))
@@ -154,18 +158,20 @@ class RebuildTrigger {
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => touch(this.#trigger, 'a file in saves added or replaced — triggered rebuild'), this.#debounceMs);
   }
+
 }
 
 // What WorldBox itself left on this machine: every slot it has written, and the world each one holds.
 class SaveScout {
+
   #meta = 'map.meta';
   #roots = SAVE_ROOTS[process.platform] ?? [];
   #save = 'map.wbox';
 
   // Every save slot, newest first: the one written last is the one they mean. Walked in parallel — an absent Proton prefix costs no wait.
   async list() {
-    const slots = await Promise.all(this.#roots.map((root) => this.#slotsIn(root)));
-    const saves = await Promise.all(slots.flat().map((savePath) => this.#describe(savePath)));
+    const slots = await Promise.all(this.#roots.map(root => this.#slotsIn(root)));
+    const saves = await Promise.all(slots.flat().map(savePath => this.#describe(savePath)));
     return saves.flat().toSorted((a, b) => b.mtime - a.mtime);
   }
 
@@ -183,7 +189,7 @@ class SaveScout {
   async #slotsIn(root) {
     const base = path.join(homedir(), root);
     const entries = await entriesIn(base);
-    return entries.map((slot) => path.join(base, slot, this.#save));
+    return entries.map(slot => path.join(base, slot, this.#save));
   }
 
   // WorldBox lays the world's own name beside the save, in plain JSON: a slot is then picked by the world it holds rather than by its number.
@@ -191,10 +197,12 @@ class SaveScout {
     const meta = await readJson(path.join(path.dirname(savePath), this.#meta));
     return meta.mapStats?.name;
   }
+
 }
 
 // The chronicle's own files: the chapters a world leaves behind, and the setting naming the save they grow from — the reader reads that off the assets, not here.
 class WorldStore {
+
   #history = 'src/assets/world/history';
   #settings = `${this.#history}/settings.json`;
 
@@ -210,11 +218,12 @@ class WorldStore {
     const history = [
       `${this.#history}/map_stats.s3db`, `${this.#history}/places.json`, `${this.#history}/world.json`, this.#settings,
     ];
-    const held = await Promise.all(history.map(async (file) => ((await exists(file)) ? file : '')));
-    const doomed = [...entries.map((entry) => `${SAVES}/${entry}`), ...held.filter(Boolean)];
-    await Promise.all(doomed.map((entry) => rm(entry, { force: true, recursive: true })));
+    const held = await Promise.all(history.map(async file => (await exists(file)) ? file : ''));
+    const doomed = [...entries.map(entry => `${SAVES}/${entry}`), ...held.filter(Boolean)];
+    await Promise.all(doomed.map(entry => rm(entry, { force: true, recursive: true })));
     return { removed: doomed.length };
   }
+
 }
 
 const rebuilds = new RebuildTrigger();

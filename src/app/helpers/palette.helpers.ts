@@ -20,7 +20,7 @@ export class PaletteHelpers {
   }
 
   // Any hue lifted to readable on the tag's black plate — a pact carries its own, where a realm's is looked up by id.
-  public static liftedText = (hue: string | undefined): string => this._lift(hue ?? REALM_FALLBACK_HUE, this._textTarget);
+  public static liftedText = (hue: string = REALM_FALLBACK_HUE): string => this._lift(hue, this._textTarget);
 
   // How much dark edge a hue needs to hold on the parchment (`$paper`), 0 to 1: none from `_edgeFloor` up, all of it at 1:1 and below, as white has.
   public static paperEdge(rgb: readonly number[]): number {

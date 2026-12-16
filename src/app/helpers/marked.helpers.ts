@@ -320,9 +320,9 @@ export class MarkedHelpers {
 
   // A war has no plate and no registry: WB gives it a name and nothing else to wear, so the marker prints the one icon every war shares, then that name.
   private static _renderWar(this: ParserThis, token: Tokens.Generic): string {
-    const { tokens: children } = token as IconToken;
+    const { tokens: children = [] } = token as IconToken;
     const img = '<img class="icon" src="assets/img/world/wars.png" />';
-    return `<span class="icon-wrap">${this.parser.parseInline(children ?? [])}${img}</span>`;
+    return `<span class="icon-wrap">${this.parser.parseInline(children)}${img}</span>`;
   }
 
 }
